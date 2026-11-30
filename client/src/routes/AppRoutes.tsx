@@ -54,6 +54,7 @@ const AdminFooter = lazy(() => import("../pages/admin/AdminFooter"));
 const AdminSearchSuggestions = lazy(() => import("../pages/admin/AdminSearchSuggestions"));
 const AdminHomepageSections = lazy(() => import("../pages/admin/AdminHomepageSections"));
 const AdminMobileCategoryNavigation = lazy(() => import("../pages/admin/AdminMobileCategoryNavigation"));
+const AdminMobileSearchSections = lazy(() => import("../pages/admin/AdminMobileSearchSections"));
 
 import ScrollToTop from "../components/ScrollToTop";
 const ContactUs = lazy(() => import("../pages/ContactUs"));
@@ -138,6 +139,7 @@ const AppRoutes = () => {
           <Route path="/admin/subcategories" element={load(<AdminSubCategories />)} />
           <Route path="/admin/homepage-sections" element={load(<AdminHomepageSections />)} />
           <Route path="/admin/mobile-category-navigation" element={load(<AdminMobileCategoryNavigation />)} />
+          <Route path="/admin/mobile-search-sections" element={load(<AdminMobileSearchSections />)} />
           <Route path="/admin/banners" element={load(<AdminBanners />)} />
           <Route path="/admin/mobile-banners" element={load(<AdminMobileBanners />)} />
           <Route path="/admin/offers" element={load(<AdminOffers />)} />

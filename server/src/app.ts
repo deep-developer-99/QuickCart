@@ -21,6 +21,7 @@ import footerSettingsRoutes from "./routes/footerSettingsRoutes";
 import searchSuggestionRoutes from "./routes/searchSuggestionRoutes";
 import homepageSectionRoutes from "./routes/homepageSectionRoutes";
 import mobileCategoryNavigationRoutes from "./routes/mobileCategoryNavigationRoutes";
+import mobileSearchSectionRoutes from "./routes/mobileSearchSectionRoutes";
 import { apiErrorHandler, apiRequestLogger } from "./middleware/apiRequestLogging";
 import { noStorePrivateResponse } from "./middleware/noStorePrivateResponse";
 
@@ -74,6 +75,7 @@ app.use("/api/footer-settings", footerSettingsRoutes);
 app.use("/api/search-suggestions", searchSuggestionRoutes);
 app.use("/api/homepage-sections", homepageSectionRoutes);
 app.use("/api/mobile-category-navigation", mobileCategoryNavigationRoutes);
+app.use("/api/mobile-search-sections", mobileSearchSectionRoutes);
 
 app.use(apiErrorHandler);
 

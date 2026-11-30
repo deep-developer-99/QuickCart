@@ -68,6 +68,7 @@ import {
 } from "../controllers/homepageSectionController";
 import { deleteUnusedMobileCategoryNavigationIcon, getAdminMobileCategoryNavigation, saveAdminMobileCategoryNavigation, uploadMobileCategoryNavigationIcon } from "../controllers/mobileCategoryNavigationController";
 import { createMobileBannerController, deleteMobileBannerController, getAdminMobileBannersController, reorderMobileBannersController, setMobileBannerStatusController, updateMobileBannerController } from "../controllers/mobileBannerController";
+import { createAdminMobileSearchSectionController, deleteAdminMobileSearchSectionController, getAdminMobileSearchSectionsController, reorderAdminMobileSearchSectionsController, setAdminMobileSearchSectionStatusController, updateAdminMobileSearchSectionController } from "../controllers/mobileSearchSectionController";
 
 const router = Router();
 
@@ -83,6 +84,12 @@ router.get("/mobile-category-navigation", getAdminMobileCategoryNavigation);
 router.put("/mobile-category-navigation", saveAdminMobileCategoryNavigation);
 router.post("/mobile-category-navigation/icon", upload.single("icon"), uploadMobileCategoryNavigationIcon);
 router.delete("/mobile-category-navigation/icon", deleteUnusedMobileCategoryNavigationIcon);
+router.get("/mobile-search-sections", getAdminMobileSearchSectionsController);
+router.post("/mobile-search-sections", createAdminMobileSearchSectionController);
+router.put("/mobile-search-sections/reorder", reorderAdminMobileSearchSectionsController);
+router.put("/mobile-search-sections/:id", updateAdminMobileSearchSectionController);
+router.patch("/mobile-search-sections/:id/status", setAdminMobileSearchSectionStatusController);
+router.delete("/mobile-search-sections/:id", deleteAdminMobileSearchSectionController);
 
 // Users
 router.get("/users", getAllUsersController);

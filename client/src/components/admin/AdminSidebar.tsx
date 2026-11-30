@@ -25,6 +25,7 @@ const AdminSidebar = () => {
     { to: "/admin/categories", label: "Categories", icon: "🗂️" },
     { to: "/admin/subcategories", label: "Subcategories", icon: "↳" },
     { to: "/admin/homepage-sections", label: "Homepage Sections", icon: "▦" },
+    { to: "/admin/mobile-search-sections", label: "Mobile Search Sections", icon: "🔎" },
     { to: "/admin/mobile-category-navigation", label: "Mobile Category Navigation", icon: "📱" },
     { to: "/admin/banners", label: "Banners", icon: "🖼️" },
     { to: "/admin/mobile-banners", label: "Mobile App Banners", icon: "📱" },
