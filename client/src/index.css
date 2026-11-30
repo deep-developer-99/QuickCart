@@ -27,7 +27,7 @@
   --color-input-text: #172033;
   --color-input-placeholder: #94a3b8;
   --color-input-border: #cbd5e1;
-  --color-input-focus-border: #4d9f50;
+  --color-input-focus-border: #cbd5e1;
   --color-border: #e2e8f0;
   --color-active-navigation: #4d9f50;
   --color-selected-tab: #4d9f50;
@@ -35,7 +35,7 @@
   --color-badge-text: #166534;
   --color-disabled-background: #f1f5f9;
   --color-disabled-text: #94a3b8;
-  --color-focus-ring: #86efac;
+  --color-focus-ring: #64748b;
   --color-success: #16a34a;
   --color-warning: #a16207;
   --color-error: #dc2626;
@@ -76,13 +76,43 @@ textarea::placeholder {
   color: var(--color-input-placeholder);
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 60%, transparent);
-  outline-offset: 2px;
+/* Focus treatments are kept neutral and out of the layout flow. */
+:where(input:not([type="checkbox"], [type="radio"]), textarea, select):focus:not([aria-invalid="true"]) {
+  border-color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+:where(input, textarea, select):focus:not(:focus-visible) {
+  outline-color: transparent !important;
+}
+
+:where(button, a, input, textarea, select, summary, [role="button"], [tabindex], [contenteditable="true"]):focus-visible {
+  outline: 2px solid #64748b !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+:where(button, a, input, textarea, select, summary, [role="button"], [tabindex], [contenteditable="true"]):focus:not(:focus-visible) {
+  outline-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:where(.quickcart-search, .shop-location-search, .cart-address-search):focus-within {
+  border-color: #cbd5e1 !important;
+  outline: 1px solid #64748b !important;
+  outline-offset: 1px !important;
+}
+
+:where(.quickcart-search, .shop-location-search, .cart-address-search) :where(input, textarea, select):focus-visible {
+  outline-color: transparent !important;
+}
+
+.quickcart-search:focus-within {
+  box-shadow: none !important;
+}
+
+.cart-address-search:focus-within {
+  box-shadow: 0 2px 10px #0002 !important;
 }
 
 a {

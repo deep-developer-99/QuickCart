@@ -109,7 +109,7 @@ export const settings: Record<ThemeColorKey, [string, string]> = {
   ],
   inputFocusBorder: [
     "Focused field border",
-    "Preview example. Storefront fields currently use other focus styles.",
+    "Reserved for compatibility. Focused fields use the shared neutral border style.",
   ],
   border: [
     "Card edges and dividers",
@@ -141,7 +141,7 @@ export const settings: Record<ThemeColorKey, [string, string]> = {
   ],
   focusRing: [
     "Keyboard focus outline",
-    "Outlines focused controls and category cards.",
+    "Reserved for compatibility. Keyboard focus uses the shared neutral outline.",
   ],
   success: [
     "Success message",
