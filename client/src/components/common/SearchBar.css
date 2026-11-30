@@ -31,12 +31,6 @@
   transform: translateY(-50%);
 }
 
-.quickcart-search:focus-within {
-  border-color: #a8d4aa;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(77, 159, 80, 0.1);
-}
-
 .quickcart-search-icon {
   width: 20px;
   height: 20px;

@@ -63,11 +63,6 @@
   color: var(--color-primary-hover);
 }
 
-.category-card:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 60%, transparent);
-  outline-offset: 3px;
-}
-
 @media (max-width: 767px) {
   .category-card {
     gap: 7px;

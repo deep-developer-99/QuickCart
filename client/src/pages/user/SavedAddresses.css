@@ -532,11 +532,6 @@
   font-size: 12px;
 }
 
-.address-editor-field input:focus {
-  border-color: #58a24b;
-  box-shadow: 0 0 0 3px rgba(88, 162, 75, 0.09);
-}
-
 .address-editor-two-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;

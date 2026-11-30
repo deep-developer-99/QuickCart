@@ -13,10 +13,6 @@
   border-radius: 16px;
   background: var(--color-card-background);
 }
-.promotional-banner-card:focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: -3px;
-}
 .promotional-banner-card img {
   width: 100%;
   height: 100%;

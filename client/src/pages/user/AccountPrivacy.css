@@ -36,7 +36,6 @@
 .privacy-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
 .privacy-confirmation button:disabled { opacity: .55; cursor: default; }
 .privacy-confirmation .privacy-error { color: var(--color-error); }
-.account-privacy :is(a, button, textarea):focus-visible, .privacy-confirmation button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 .privacy-complete { max-width: 650px; margin: 70px auto; padding: clamp(24px, 4vw, 48px); background: var(--color-card-background); }
 .privacy-complete h1 { margin: 10px 0 18px; font-size: clamp(23px, 3vw, 29px); }
 .privacy-complete p { font-size: 15px; line-height: 1.7; }

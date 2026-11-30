@@ -171,11 +171,6 @@
   font-size: 13px;
 }
 
-.profile-detail-field input:focus {
-  border-color: #5aa05c;
-  box-shadow: 0 0 0 3px rgba(90, 160, 92, 0.1);
-}
-
 .account-type-value {
   display: flex !important;
   align-items: center;
@@ -588,11 +583,6 @@
   color: #24334a;
   font: inherit;
   font-size: 13px;
-}
-
-.profile-section .profile-detail-field > input:focus {
-  border-color: #39a994;
-  box-shadow: 0 0 0 3px rgba(57, 169, 148, 0.13);
 }
 
 .profile-section .account-type-value {

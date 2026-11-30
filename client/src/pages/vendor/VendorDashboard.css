@@ -202,11 +202,6 @@
   cursor: pointer;
 }
 
-.vendor-chart-controls select:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(95, 166, 83, 0.1);
-}
-
 .vendor-chart-summary {
   display: flex;
   align-items: flex-end;

@@ -134,11 +134,6 @@
 
 .account-logout:hover { background: var(--color-secondary-background); }
 
-.account-shell :focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
 @media (max-width: 1000px) {
   .account-page { scroll-margin-top: 130px; }
 }

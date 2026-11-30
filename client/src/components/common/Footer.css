@@ -86,12 +86,6 @@
   color: var(--color-primary-hover, #39732f);
 }
 
-.footer-see-all:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
 @container footer (max-width: 720px) {
   .footer-categories-heading {
     gap: 14px;
@@ -277,11 +271,6 @@
 
 .footer-socials .footer-social-link--linkedin:hover {
   background: #0a66c2;
-}
-
-.footer-socials a:focus-visible {
-  outline: 2px solid var(--color-primary-hover);
-  outline-offset: 2px;
 }
 
 /* Copyright section */

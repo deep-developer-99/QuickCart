@@ -42,11 +42,6 @@
   font: inherit;
 }
 
-.shop-location-fields input:focus {
-  border-color: var(--color-primary);
-  outline: 2px solid rgba(76, 175, 80, 0.16);
-}
-
 .shop-location-fields input:disabled {
   background: var(--color-page-background);
   opacity: 0.75;

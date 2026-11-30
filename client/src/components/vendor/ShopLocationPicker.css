@@ -15,11 +15,6 @@
   z-index: 700;
 }
 
-.shop-location-search:focus-within {
-  border-color: var(--color-primary);
-  outline: 2px solid rgba(76, 175, 80, 0.16);
-}
-
 .shop-location-search input {
   flex: 1;
   min-width: 0;

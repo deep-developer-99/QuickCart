@@ -258,7 +258,6 @@
 .product-variant-option del { color: #89928a; font-size: 11px; }
 .product-variant-option small { grid-column: 1 / -1; color: #a33b32; font-size: 10px; }
 .product-variant-option.out-of-stock { background: #f7f8f7; cursor: pointer; }
-.product-variant-option:focus-visible { outline: 3px solid rgba(33, 136, 58, .25); outline-offset: 2px; }
 
 .product-details-quantity {
   margin: 18px 0 0;

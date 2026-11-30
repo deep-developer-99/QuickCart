@@ -58,10 +58,6 @@
   outline: none;
 }
 
-.vendor-register-card input:focus {
-  border-color: var(--color-primary);
-}
-
 .vendor-register-card button {
   margin-top: 8px;
   padding: 14px;

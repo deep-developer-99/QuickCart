@@ -75,10 +75,6 @@
   background: #1f6045;
   color: white;
 }
-.tc :focus-visible {
-  outline: 3px solid #346ccc;
-  outline-offset: 2px;
-}
 .tc-grid {
   display: grid;
   grid-template-columns: minmax(270px, 0.85fr) minmax(320px, 1.3fr);

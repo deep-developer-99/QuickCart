@@ -70,7 +70,7 @@ export const defaultTheme: ThemeColors = {
   inputText: "#172033",
   inputPlaceholder: "#94A3B8",
   inputBorder: "#CBD5E1",
-  inputFocusBorder: "#CBD5E1",
+  inputFocusBorder: "#4D9F50",
   border: "#E2E8F0",
   activeNavigation: "#4D9F50",
   selectedTab: "#4D9F50",
@@ -78,7 +78,7 @@ export const defaultTheme: ThemeColors = {
   badgeText: "#166534",
   disabledBackground: "#F1F5F9",
   disabledText: "#94A3B8",
-  focusRing: "#64748B",
+  focusRing: "#86EFAC",
   success: "#16A34A",
   warning: "#A16207",
   error: "#DC2626",
@@ -146,9 +146,6 @@ export const applyTheme = (colors: ThemeColors) => {
   themeColorKeys.forEach((key) => {
     root.style.setProperty(cssVariableNames[key], colors[key]);
   });
-  // Keep runtime focus treatment neutral even when older saved themes use green values.
-  root.style.setProperty(cssVariableNames.inputFocusBorder, defaultTheme.inputFocusBorder);
-  root.style.setProperty(cssVariableNames.focusRing, defaultTheme.focusRing);
 };
 
 export const fetchPublicTheme = async (): Promise<ThemeColors> => {

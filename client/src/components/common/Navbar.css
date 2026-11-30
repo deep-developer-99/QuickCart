@@ -1631,14 +1631,6 @@
     max-width: 900px;
   }
 
-  .navbar .navbar-search-desktop .quickcart-search:focus-within {
-    border-color: #d6d6d6;
-
-    background: #fff;
-
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.035);
-  }
-
   .navbar .quickcart-search-icon {
     width: 22px;
 

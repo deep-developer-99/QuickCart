@@ -56,10 +56,6 @@
   outline: none;
 }
 
-.admin-login-card input:focus {
-  border-color: var(--color-primary);
-}
-
 .admin-login-card button {
   margin-top: 8px;
   padding: 14px;

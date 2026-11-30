@@ -32,11 +32,6 @@
   pointer-events: none;
 }
 
-.home-banner-image-button:focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: -3px;
-}
-
 .home-banner-empty {
   position: absolute;
   inset: 0;

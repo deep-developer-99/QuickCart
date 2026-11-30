@@ -198,10 +198,6 @@
   box-sizing: border-box;
 }
 
-.address-form > input:focus {
-  border-color: var(--color-success);
-}
-
 .address-form-row {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -217,10 +213,6 @@
   outline: none;
 
   box-sizing: border-box;
-}
-
-.address-form-row input:focus {
-  border-color: var(--color-success);
 }
 
 .address-form > button[type="submit"] {

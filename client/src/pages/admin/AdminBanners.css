@@ -186,14 +186,6 @@
   min-height: 82px;
 }
 
-.admin-banner-form input:focus,
-.admin-banner-form textarea:focus,
-.admin-banner-form select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(77, 159, 80, 0.1);
-}
-
 .admin-banner-form small {
   color: var(--color-muted-text);
   font-size: 11px;

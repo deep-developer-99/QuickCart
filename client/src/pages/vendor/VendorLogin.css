@@ -57,10 +57,6 @@
   outline: none;
 }
 
-.vendor-login-card input:focus {
-  border-color: var(--color-primary);
-}
-
 .vendor-login-card button {
   padding: 14px;
   margin-top: 8px;

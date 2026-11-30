@@ -327,12 +327,6 @@
   cursor: pointer;
 }
 
-.status-control select:focus {
-  border-color: var(--color-primary);
-
-  box-shadow: 0 0 0 3px rgba(76, 163, 76, 0.1);
-}
-
 .status-control select:disabled {
   background: #f2f4f7;
 
