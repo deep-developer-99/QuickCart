@@ -510,3 +510,72 @@ export const updateProfileController = async (
     });
   }
 };
+
+const normalizeCustomerName = (value: string) => value.trim().replace(/\s+/gu, " ");
+const validCustomerName = (value: string) => /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u.test(value);
+
+export const updateCustomerNameController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    if (!req.user || req.user.role !== "user") {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | null;
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => key !== "name")) {
+      res.status(400).json({ success: false, message: "Only the name field may be provided" });
+      return;
+    }
+
+    if (typeof body.name !== "string") {
+      res.status(400).json({ success: false, message: "Name is required" });
+      return;
+    }
+
+    const name = normalizeCustomerName(body.name);
+    if (!name) {
+      res.status(400).json({ success: false, message: "Name is required" });
+      return;
+    }
+    if (!validCustomerName(name)) {
+      res.status(400).json({ success: false, message: "Names may contain letters, spaces, hyphens and apostrophes" });
+      return;
+    }
+
+    // The existing profile API requires a combined name of at least two characters.
+    if (name.length < 2) {
+      res.status(400).json({ success: false, message: "Name must be at least 2 characters long" });
+      return;
+    }
+
+    const user = await User.findOneAndUpdate(
+      { _id: req.user.id, ...activeCustomerFilter },
+      { $set: { name } },
+      { returnDocument: "after", runValidators: true },
+    );
+    if (!user) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Name updated successfully",
+      data: {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        profileImage: user.profileImage,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error("Update customer name error:", error);
+    res.status(500).json({ success: false, message: "Failed to update name" });
+  }
+};

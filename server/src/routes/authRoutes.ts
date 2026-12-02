@@ -11,6 +11,7 @@ import {
   logoutController,
   getMeController,
   updateProfileController,
+  updateCustomerNameController,
   updateVendorShopLocationController,
   getVendorShopLocationController,
 } from "../controllers/authController";
@@ -30,6 +31,7 @@ router.post("/phone/send-otp", sendPhoneOtpController);
 router.post("/phone/verify-otp", verifyPhoneOtpController);
 router.post("/logout", logoutController);
 router.get("/me", authMiddleware("user", "admin", "vendor"), getMeController);
+router.put("/profile/name", authMiddleware("user"), updateCustomerNameController);
 router.put(
   "/vendor/shop-location",
   authMiddleware("vendor"),
