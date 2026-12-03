@@ -180,7 +180,9 @@ export const updateCategory = async (categoryId: string, data: UpdateCategoryDat
 export const createSubcategory = async (data: SubcategoryInput) => {
   const name = data.name.trim();
   if (!name) throw validationError("Subcategory name is required.");
-  if (!data.image?.trim() || !data.imagePublicId?.trim()) throw validationError("A successfully uploaded subcategory image is required.");
+  const image = data.image?.trim();
+  const imagePublicId = data.imagePublicId?.trim();
+  if (Boolean(image) !== Boolean(imagePublicId)) throw validationError("A subcategory image requires both a valid URL and Cloudinary public ID.");
   await ensureActiveMainCategory(data.parentCategory);
   const normalizedName = normalizeCategoryName(name);
   const existing = await Category.findOne({ parentCategory: data.parentCategory, normalizedName });
@@ -191,8 +193,7 @@ export const createSubcategory = async (data: SubcategoryInput) => {
       description: data.description,
       normalizedName,
       parentCategory: data.parentCategory,
-      image: data.image,
-      imagePublicId: data.imagePublicId,
+      ...(image && imagePublicId ? { image, imagePublicId } : {}),
       isActive: data.isActive ?? true,
     });
   } catch (error) {
@@ -222,9 +223,10 @@ export const updateSubcategory = async (subcategoryId: string, data: Subcategory
   const name = data.name.trim();
   if (!name) throw validationError("Subcategory name is required.");
   await ensureActiveMainCategory(data.parentCategory);
-  const finalImage = data.image ?? subcategory.image;
-  const finalImagePublicId = data.imagePublicId ?? subcategory.imagePublicId;
-  if (!finalImage?.trim() || !finalImagePublicId?.trim()) throw validationError("A valid subcategory image is required.");
+  const imageProvided = data.image !== undefined || data.imagePublicId !== undefined;
+  const image = data.image?.trim();
+  const imagePublicId = data.imagePublicId?.trim();
+  if (imageProvided && (!image || !imagePublicId)) throw validationError("A subcategory image replacement requires both a valid URL and Cloudinary public ID.");
 
   const currentParent = subcategory.parentCategory?.toString();
   if (currentParent !== data.parentCategory) {
@@ -247,8 +249,10 @@ export const updateSubcategory = async (subcategoryId: string, data: Subcategory
   if (data.description !== undefined) subcategory.description = data.description;
   subcategory.normalizedName = normalizedName;
   subcategory.parentCategory = new mongoose.Types.ObjectId(data.parentCategory);
-  if (data.image !== undefined) subcategory.image = data.image;
-  if (data.imagePublicId !== undefined) subcategory.imagePublicId = data.imagePublicId;
+  if (imageProvided) {
+    subcategory.image = image!;
+    subcategory.imagePublicId = imagePublicId!;
+  }
   if (data.isActive !== undefined) subcategory.isActive = data.isActive;
   try {
     await subcategory.save();

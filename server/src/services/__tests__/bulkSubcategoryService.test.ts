@@ -96,7 +96,7 @@ test("rejects unexpected fields, nested parent IDs, and invalid field types", as
   const { deps } = makeDependencies();
   await assert.rejects(processBulkSubcategories({ ...input(), unexpected: true }, false, deps), /only parentCategory and subcategories/i);
   await assert.rejects(processBulkSubcategories({ parentCategory: parentId, subcategories: [{ name: "X", image: "x", parentCategory: parentId }] }, false, deps), /invalid fields/i);
-  await assert.rejects(processBulkSubcategories({ parentCategory: parentId, subcategories: [{ name: 1, image: "x" }] }, false, deps), /string name and image/i);
+  await assert.rejects(processBulkSubcategories({ parentCategory: parentId, subcategories: [{ name: 1 }] }, false, deps), /string name/i);
 });
 
 test("skips duplicate names within a request without processing duplicate images", async () => {
@@ -238,6 +238,46 @@ test("dry-run validates sources but never downloads, uploads, saves, or deletes"
   assert.equal(calls.upload, 0);
   assert.equal(calls.save, 0);
   assert.equal(calls.delete.length, 0);
+});
+
+test("creates subcategories without images and never calls image services", async () => {
+  for (const image of [undefined, null, "", "   "]) {
+    const { deps, calls } = makeDependencies();
+    let saved: SubcategoryInput | undefined;
+    deps.saveSubcategory = async (data) => { saved = data; return { _id: "no-image-id", name: data.name }; };
+    const subcategory: Record<string, unknown> = { name: `No image ${String(image)}` };
+    if (image !== undefined) subcategory.image = image;
+    const result = await processBulkSubcategories({ parentCategory: parentId, subcategories: [subcategory] }, false, deps);
+    assert.equal(result.summary.created, 1);
+    assert.equal(result.results.created[0].image, undefined);
+    assert.equal(saved?.image, undefined);
+    assert.equal(saved?.imagePublicId, undefined);
+    assert.equal(calls.validateImage + calls.download + calls.upload, 0);
+  }
+});
+
+test("mixed image and image-less requests process only supplied image URLs", async () => {
+  const { deps, calls } = makeDependencies();
+  const result = await processBulkSubcategories({ parentCategory: parentId, subcategories: [
+    { name: "With image", image: "https://res.cloudinary.com/demo/image/upload/valid.png" },
+    { name: "Without image", image: null },
+  ] }, false, deps);
+  assert.equal(result.summary.created, 2);
+  assert.equal(calls.validateImage, 1);
+  assert.equal(calls.download, 1);
+  assert.equal(calls.upload, 1);
+});
+
+test("dry-run proposes image-less records without database or image operations", async () => {
+  const { deps, calls } = makeDependencies();
+  const result = await processBulkSubcategories({ parentCategory: parentId, subcategories: [{ name: "Image free", image: " " }] }, true, deps);
+  assert.deepEqual(result.results.proposed, [{ name: "Image free", normalizedName: "image free", isActive: true }]);
+  assert.equal(calls.validateImage + calls.download + calls.upload + calls.save, 0);
+});
+
+test("rejects non-string non-null image values", async () => {
+  const { deps } = makeDependencies();
+  await assert.rejects(processBulkSubcategories({ parentCategory: parentId, subcategories: [{ name: "Bad image", image: 42 }] }, false, deps), /image must be a string, null, or omitted/i);
 });
 
 test("reports a legacy global index conflict without trying to upload", async () => {

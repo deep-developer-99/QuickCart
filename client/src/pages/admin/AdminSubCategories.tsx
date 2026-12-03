@@ -3,6 +3,7 @@ import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
 
 import Pagination from "../../components/common/Pagination";
+import SubcategoryImage from "../../components/user/SubcategoryImage";
 import { getCategories } from "../../services/productService";
 import {
   createAdminSubcategory,
@@ -186,7 +187,6 @@ const AdminSubCategories = () => {
     setSuccess("");
     if (!name.trim()) return setError("Subcategory name is required.");
     if (!parentCategory) return setError("Select a main category.");
-    if (!editing && !imageFile) return setError("A subcategory image is required.");
 
     const formData = new FormData();
     formData.append("name", name.trim());
@@ -248,7 +248,7 @@ const AdminSubCategories = () => {
         <div>
           <span className="admin-subcategories-eyebrow">QUICKCART ADMIN</span>
           <h1>Manage Subcategories</h1>
-          <p>Organize products under active main categories. Each subcategory requires its own image.</p>
+          <p>Organize products under active main categories. Images are optional and can be added or replaced at any time.</p>
         </div>
         <button type="button" className="admin-subcategories-add" onClick={openCreate}>+ Add Subcategory</button>
       </header>
@@ -287,7 +287,7 @@ const AdminSubCategories = () => {
             <thead><tr><th>Image</th><th>Subcategory</th><th>Main Category</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
             <tbody>{categories.map((subcategory) => (
               <tr key={subcategory._id}>
-                <td><img className="admin-subcategories-image" src={subcategory.image} alt="" /></td>
+                <td><SubcategoryImage name={subcategory.name} image={subcategory.image} className="admin-subcategories-image" lazy={false} optimize={false} /></td>
                 <td data-label="Subcategory"><strong>{subcategory.name}</strong></td>
                 <td data-label="Main Category">{getParentName(subcategory)}</td>
                 <td data-label="Status"><span className={`admin-subcategories-status${subcategory.isActive ? " active" : " inactive"}`}>{subcategory.isActive ? "Active" : "Inactive"}</span></td>
@@ -315,9 +315,9 @@ const AdminSubCategories = () => {
                 {mainCategories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}
               </select></label>
               <label>Subcategory Image<input type="file" accept="image/jpeg,image/png,image/webp,image/jpg" onChange={handleImageChange} disabled={saving} />
-                <small>JPG, JPEG, PNG or WEBP, up to 5 MB. {editing ? "Leave empty to keep the current image." : "An image is required."}</small>
+                <small>Optional. JPG, JPEG, PNG or WEBP, up to 5 MB. {editing ? "Leave empty to keep the current image." : "You can add an image later by editing this subcategory."}</small>
               </label>
-              {imagePreview && <img className="admin-subcategories-preview" src={imagePreview} alt="Subcategory preview" />}
+              {name.trim() && <SubcategoryImage name={name} image={imagePreview} className="admin-subcategories-preview" lazy={false} optimize={false} />}
               <label className="admin-subcategories-checkbox"><input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} disabled={saving} /> Active</label>
               {uploadProgress !== null && <div className="admin-subcategories-progress" role="status">Uploading image: {uploadProgress}%</div>}
               <div className="admin-subcategories-form-actions"><button type="button" onClick={clearForm} disabled={saving}>Cancel</button><button type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save Changes" : "Add Subcategory"}</button></div>

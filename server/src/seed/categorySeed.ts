@@ -17,7 +17,10 @@ const seedCategories = async (): Promise<void> => {
   try {
     await connectDB();
 
-    await Category.deleteMany();
+    const existingCategories = await Category.countDocuments({});
+    if (existingCategories > 0) {
+      throw new Error(`Refusing to seed categories into a non-empty database (${existingCategories} existing records). This legacy seed is restricted to an empty database.`);
+    }
 
     await Category.insertMany(
       categories.map((name) => ({

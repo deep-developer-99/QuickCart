@@ -76,11 +76,22 @@ test("creates an image-backed subcategory under an active main category", async 
   }
 });
 
-test("rejects a subcategory without a completed image upload", async () => {
-  await assert.rejects(
-    createSubcategory({ name: "Soft Drinks", parentCategory: mainId }),
-    /successfully uploaded subcategory image is required/i,
-  );
+test("creates an image-less subcategory without storing placeholder media", async () => {
+  let saved: Record<string, unknown> | undefined;
+  const restoreFind = restoreMethod(Category, "findOne", async (filter: Record<string, unknown>) => filter.parentCategory === null ? parent() : null);
+  const restoreCreate = restoreMethod(Category, "create", async (input: Record<string, unknown>) => { saved = input; return input; });
+  try {
+    await createSubcategory({ name: "Soft Drinks", parentCategory: mainId });
+    assert.equal(Object.hasOwn(saved!, "image"), false);
+    assert.equal(Object.hasOwn(saved!, "imagePublicId"), false);
+  } finally {
+    restoreFind();
+    restoreCreate();
+  }
+});
+
+test("rejects incomplete image references when one is supplied", async () => {
+  await assert.rejects(createSubcategory({ name: "Soft Drinks", parentCategory: mainId, image: "https://images.example/a.webp" }), /requires both/i);
 });
 
 test("rejects missing, inactive, and nested parents", async () => {
@@ -165,6 +176,21 @@ test("editing keeps a valid image when no replacement is uploaded and updates th
     assert.equal((result as typeof doc).normalizedName, "new name");
     assert.equal((result as typeof doc).imagePublicId, "existing-id");
     assert.equal(findCount, 3);
+  } finally {
+    restoreFind();
+    restoreCount();
+  }
+});
+
+test("editing a legacy image-less subcategory without uploading an image", async () => {
+  const doc = { _id: subcategoryId, name: "Old name", description: "", normalizedName: "old name", parentCategory: mainId, isActive: true, save: async () => doc };
+  const restoreFind = restoreMethod(Category, "findOne", async (filter: Record<string, unknown>) => filter._id === subcategoryId ? doc : filter._id === mainId ? parent() : null);
+  const restoreCount = restoreMethod(Product, "countDocuments", async () => 0);
+  try {
+    const result = await updateSubcategory(subcategoryId, { name: "New name", parentCategory: mainId });
+    assert.equal((result as typeof doc).name, "New name");
+    assert.equal("image" in doc, false);
+    assert.equal("imagePublicId" in doc, false);
   } finally {
     restoreFind();
     restoreCount();

@@ -8,10 +8,10 @@ import {
 } from "../../services/productService";
 import type { Category, Product } from "../../types/product";
 import { activeSubcategoriesForParent, getDefaultSubcategoryId } from "../../utils/categorySelection";
-import { createCloudinarySrcSet, optimizeCloudinaryImageUrl } from "../../utils/cloudinaryImage";
 import { peekPublicCached } from "../../services/queryCache";
 import type { PublicProductListResponse } from "../../services/productService";
 import ProductCard from "../../components/user/ProductCard";
+import SubcategoryImage from "../../components/user/SubcategoryImage";
 import "./CategoryProducts.css";
 
 const PAGE_SIZE = 15;
@@ -256,7 +256,7 @@ const CategoryProducts = () => {
                     className={`category-subcategory-option${subcategory._id === selectedSubcategory ? " active" : ""}`}
                     onClick={() => selectSubcategory(subcategory._id)}
                     aria-current={subcategory._id === selectedSubcategory ? "true" : undefined}>
-                    {subcategory.image ? <img src={optimizeCloudinaryImageUrl(subcategory.image, { width: 160 })} srcSet={createCloudinarySrcSet(subcategory.image, [80, 120, 160, 240])} sizes="80px" alt="" loading="lazy" decoding="async" /> : <span className="category-subcategory-placeholder" aria-hidden="true">▧</span>}
+                    <SubcategoryImage name={subcategory.name} image={subcategory.image} className="category-subcategory-visual" />
                     <span>{subcategory.name}</span>
                   </button>
                 ))}

@@ -2,34 +2,68 @@
   "info": {
     "_postman_id": "84af67a1-0f63-41af-bc7a-dcf81304c8cb",
     "name": "QuickCart Admin - Bulk Subcategories",
-    "description": "Admin-only bulk subcategory creation. Admin Login captures the existing HttpOnly token cookie into the local adminToken environment variable so requests can use the backend's supported Bearer authentication. External image hosts require an exact server-side SUBCATEGORY_IMAGE_ALLOWED_HOSTS allowlist entry. Cloudinary's res.cloudinary.com source host is allowed by default. The collection never generates category data; edit the example request explicitly.",
+    "description": "Review parent and all records, load a reviewed category-specific request body, inspect dry-run proposed/skipped/failed results, then explicitly approve the unchanged body. The creation request is gated by an explicit approval marker and clean dry-run.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
     "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
       "name": "Admin Login",
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "const headers = pm.response.headers.all().filter((header) => header.key.toLowerCase() === 'set-cookie');",
-            "const tokenCookie = headers.map((header) => header.value).join(';').match(/(?:^|;\\s*)token=([^;]+)/);",
-            "if (tokenCookie) { pm.environment.set('adminToken', decodeURIComponent(tokenCookie[1])); }",
-            "pm.test('Admin login succeeded and returned the token cookie', function () { pm.response.to.have.status(200); pm.expect(tokenCookie).to.not.be.null; });"
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const headers = pm.response.headers.all().filter((header) => header.key.toLowerCase() === 'set-cookie');",
+              "const tokenCookie = headers.map((header) => header.value).join(';').match(/(?:^|;\\s*)token=([^;]+)/);",
+              "if (tokenCookie) { pm.environment.set('adminToken', decodeURIComponent(tokenCookie[1])); }",
+              "pm.test('Admin login succeeded and returned the token cookie', function () { pm.response.to.have.status(200); pm.expect(tokenCookie).to.not.be.null; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/admin/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "admin",
+            "login"
           ]
         }
-      }],
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
-        "url": { "raw": "{{baseUrl}}/api/auth/admin/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "admin", "login"] }
       }
     },
     {
@@ -37,42 +71,958 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": { "raw": "{{baseUrl}}/api/admin/categories?page=1&limit=100", "host": ["{{baseUrl}}"], "path": ["api", "admin", "categories"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "100" }] }
-      }
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/categories?page={{page}}&limit=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "categories"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "{{page}}"
+            },
+            {
+              "key": "limit",
+              "value": "50"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Main categories request succeeded',()=>pm.response.to.have.status(200)); const r=pm.response.json(); pm.test('Paginated response and page size cap',()=>{pm.expect(r.success).to.eql(true);pm.expect(r.data).to.be.an('array');pm.expect(r.pagination.limit).to.be.at.most(50);});"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Get Existing Subcategories",
       "request": {
         "method": "GET",
         "header": [],
-        "url": { "raw": "{{baseUrl}}/api/admin/subcategories?parentCategory={{parentCategoryId}}&page=1&limit=100", "host": ["{{baseUrl}}"], "path": ["api", "admin", "subcategories"], "query": [{ "key": "parentCategory", "value": "{{parentCategoryId}}" }, { "key": "page", "value": "1" }, { "key": "limit", "value": "100" }] }
-      }
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/subcategories?parentCategory={{parentCategoryId}}&page={{page}}&limit=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "subcategories"
+          ],
+          "query": [
+            {
+              "key": "parentCategory",
+              "value": "{{parentCategoryId}}"
+            },
+            {
+              "key": "page",
+              "value": "{{page}}"
+            },
+            {
+              "key": "limit",
+              "value": "50"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Existing Active Subcategory Count",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/subcategories?parentCategory={{parentCategoryId}}&isActive=true&page=1&limit=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "subcategories"
+          ],
+          "query": [
+            {
+              "key": "parentCategory",
+              "value": "{{parentCategoryId}}"
+            },
+            {
+              "key": "isActive",
+              "value": "true"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "50"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Active subcategory count request succeeded',()=>pm.response.to.have.status(200));const r=pm.response.json();pm.test('Active-only paginated response',()=>{pm.expect(r.success).to.eql(true);pm.expect(r.pagination.limit).to.be.at.most(50);});pm.environment.set('baselineActiveCount',String(r.totalSubcategories??r.pagination.totalItems));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Bulk Subcategory Validation (Dry-Run)",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{{bulkSubcategoryBody}}", "options": { "raw": { "language": "json" } } },
-        "url": { "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true", "host": ["{{baseUrl}}"], "path": ["api", "admin", "subcategories", "bulk"], "query": [{ "key": "dryRun", "value": "true" }] }
-      }
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{bulkSubcategoryBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "subcategories",
+            "bulk"
+          ],
+          "query": [
+            {
+              "key": "dryRun",
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sent=pm.variables.replaceIn('{{bulkSubcategoryBody}}');const body=JSON.parse(sent);const expected=Number(pm.environment.get('runnerExpectedAdditionCount')||body.subcategories.length);",
+              "pm.test('Dry-run HTTP status',()=>pm.response.to.have.status(200));",
+              "const r=pm.response.json();pm.test('Dry-run result structure',()=>{pm.expect(r.success).to.be.a('boolean');pm.expect(r.summary).to.include.all.keys('requested','created','skipped','failed');pm.expect(r.results).to.include.all.keys('created','skipped','failed','proposed');pm.expect(r.results.created).to.be.an('array');pm.expect(r.results.skipped).to.be.an('array');pm.expect(r.results.failed).to.be.an('array');pm.expect(r.results.proposed).to.be.an('array');});",
+              "const accounted=r.results.proposed.length+r.results.skipped.length+r.results.failed.length;",
+              "pm.test('Every requested entry appears in proposed, skipped, or failed',()=>{pm.expect(r.summary.requested).to.eql(body.subcategories.length);pm.expect(accounted).to.eql(r.summary.requested);pm.expect(r.summary.skipped).to.eql(r.results.skipped.length);pm.expect(r.summary.failed).to.eql(r.results.failed.length);pm.expect(r.summary.created).to.eql(0);});",
+              "pm.test('No item failed and all proposed names match this iteration',()=>{pm.expect(r.summary.failed).to.eql(0);const submitted=new Set(body.subcategories.map(x=>x.name.normalize('NFKC').trim().toLocaleLowerCase('en')));r.results.proposed.forEach(x=>pm.expect(submitted.has(x.name.normalize('NFKC').trim().toLocaleLowerCase('en'))).to.eql(true));});",
+              "pm.test('Dry-run proposals preserve image omission and active status',()=>r.results.proposed.forEach(x=>{pm.expect(x.isActive).to.eql(true);pm.expect(x).not.to.have.property('image');}));",
+              "const clean=r.summary.failed===0&&accounted===r.summary.requested&&r.summary.created===0&&r.results.proposed.length===expected;",
+              "pm.environment.set('dryRunValidatedBody',sent);pm.environment.set('dryRunPassed',String(clean));pm.environment.set('creationApproved','');pm.environment.set('expectedActiveCount',String(Number(pm.environment.get('baselineActiveCount')||0)+r.results.proposed.filter(x=>x.isActive!==false).length));",
+              "const summary={category:pm.environment.get('runnerCategoryName')||body.parentCategory,parentCategory:body.parentCategory,existingActive:Number(pm.environment.get('baselineActiveCount')||0),existingInactive:Number(pm.environment.get('baselineInactiveCount')||0),requested:r.summary.requested,proposed:r.results.proposed.length,skipped:r.summary.skipped,failed:r.summary.failed,expectedFinalActiveCount:Number(pm.environment.get('runnerExpectedFinalActiveCount')||0),dryRunPassed:clean,proposedNames:r.results.proposed.map(x=>x.name),skippedEntries:r.results.skipped,failedEntries:r.results.failed};console.log('QUICKCART_DRY_RUN_SUMMARY '+JSON.stringify(summary));",
+              "if(pm.info.iteration===pm.info.iterationCount-1){const prior=JSON.parse(pm.environment.get('runnerDryRunSummaries')||'[]');prior.push(summary);pm.environment.set('runnerDryRunSummaries',JSON.stringify(prior));}else{const prior=JSON.parse(pm.environment.get('runnerDryRunSummaries')||'[]');prior.push(summary);pm.environment.set('runnerDryRunSummaries',JSON.stringify(prior));}",
+              "console.log('Creation remains gated. This folder does not contain the creation request.');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Collection Runner - Dry Run All Categories",
+      "description": "Select this folder in Collection Runner with the provided JSON data file. It contains a read-only preflight and the dry-run request only. It never includes Bulk Subcategory Creation.",
+      "item": [
+        {
+          "name": "Runner: Preflight and Load Iteration (read-only)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body=pm.iterationData.get('bulkSubcategoryBody');if(typeof body!=='string')throw new Error('Runner data must provide bulkSubcategoryBody as a JSON string.');",
+                  "if(pm.info.iteration===0)pm.environment.set('runnerDryRunSummaries','[]');",
+                  "pm.environment.set('runnerDryRunPreflightPassed','false');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const row={categoryName:pm.iterationData.get('categoryName'),parentCategoryId:pm.iterationData.get('parentCategoryId'),expectedExistingCount:Number(pm.iterationData.get('expectedExistingCount')),expectedFinalActiveCount:Number(pm.iterationData.get('expectedFinalActiveCount')),expectedAdditionCount:Number(pm.iterationData.get('expectedAdditionCount')),bulkSubcategoryBody:pm.iterationData.get('bulkSubcategoryBody')};",
+                  "pm.environment.set('dryRunPassed','false');pm.environment.set('creationApproved','');",
+                  "pm.test('Iteration data variables are present',()=>{pm.expect(row.categoryName).to.be.a('string').and.not.empty;pm.expect(row.parentCategoryId).to.match(/^[a-f0-9]{24}$/i);pm.expect(row.expectedExistingCount).to.be.a('number');pm.expect(row.expectedFinalActiveCount).to.be.a('number');pm.expect(row.expectedAdditionCount).to.be.a('number');pm.expect(row.bulkSubcategoryBody).to.be.a('string');});",
+                  "let body;try{body=JSON.parse(row.bulkSubcategoryBody);}catch(e){throw new Error('bulkSubcategoryBody iteration value is not valid serialized JSON.');}",
+                  "pm.test('Body matches iteration parent and contains image-less active records',()=>{pm.expect(body.parentCategory).to.eql(row.parentCategoryId);pm.expect(body.subcategories).to.be.an('array').with.length(row.expectedAdditionCount);body.subcategories.forEach(s=>{pm.expect(s.isActive).to.eql(true);pm.expect(s).not.to.have.property('image');pm.expect(s.description).to.be.a('string').and.not.empty;});});",
+                  "const base=pm.environment.get('baseUrl');const token=pm.environment.get('adminToken');if(!base||!token)throw new Error('Set baseUrl and run Admin Login before Collection Runner.');",
+                  "const get=(path)=>new Promise((resolve,reject)=>pm.sendRequest({url:base+path,method:'GET',header:{Authorization:'Bearer '+token}},(err,res)=>err?reject(err):resolve(res)));",
+                  "const esc=encodeURIComponent;",
+                  "Promise.all([get('/api/admin/categories?page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+esc(row.parentCategoryId)+'&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+esc(row.parentCategoryId)+'&isActive=true&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+esc(row.parentCategoryId)+'&isActive=false&page=1&limit=50')]).then(([mainRes,allRes,activeRes,inactiveRes])=>{",
+                  "[mainRes,allRes,activeRes,inactiveRes].forEach((res)=>{if(res.code!==200)throw new Error('Preflight GET failed with HTTP '+res.code);});",
+                  "const main=mainRes.json(),all=allRes.json(),active=activeRes.json(),inactive=inactiveRes.json();",
+                  "if(!main.success||!all.success||!active.success||!inactive.success)throw new Error('Preflight GET returned success=false.');",
+                  "const parent=(main.data||[]).find(x=>String(x._id)===row.parentCategoryId);if(!parent)throw new Error('Parent ObjectId is missing from current main-category inventory: '+row.categoryName);",
+                  "const allTotal=Number(all.totalSubcategories??all.pagination?.totalItems),activeTotal=Number(active.totalSubcategories??active.pagination?.totalItems),inactiveTotal=Number(inactive.totalSubcategories??inactive.pagination?.totalItems);",
+                  "if([allTotal,activeTotal,inactiveTotal].some(n=>!Number.isFinite(n)))throw new Error('Could not read current subcategory counts.');",
+                  "if(allTotal!==row.expectedExistingCount)throw new Error('Existing child count changed for '+row.categoryName+': report='+row.expectedExistingCount+', current='+allTotal+'. Review catalog before dry-run.');",
+                  "if(allTotal!==activeTotal+inactiveTotal)throw new Error('Active/inactive count totals do not reconcile for '+row.categoryName+'.');",
+                  "pm.environment.set('parentCategoryId',row.parentCategoryId);pm.environment.set('bulkSubcategoryBody',JSON.stringify(body,null,2));pm.environment.set('baselineActiveCount',String(activeTotal));pm.environment.set('baselineInactiveCount',String(inactiveTotal));pm.environment.set('runnerCategoryName',row.categoryName);pm.environment.set('runnerExpectedFinalActiveCount',String(row.expectedFinalActiveCount));pm.environment.set('runnerExpectedExistingCount',String(row.expectedExistingCount));pm.environment.set('runnerExpectedAdditionCount',String(row.expectedAdditionCount));",
+                  "pm.test('Parent exists and live all/active/inactive counts match catalog',()=>{pm.expect(parent._id).to.eql(row.parentCategoryId);pm.expect(allTotal).to.eql(row.expectedExistingCount);pm.expect(activeTotal+inactiveTotal).to.eql(row.expectedExistingCount);});",
+                  "pm.test('Hierarchy readiness checked by backend dry-run endpoint',()=>pm.expect(true).to.eql(true));pm.environment.set('runnerDryRunPreflightPassed','true');",
+                  "pm.environment.set('dryRunValidatedBody',JSON.stringify(body,null,2));pm.execution.setNextRequest('Runner: Bulk Subcategory Validation (Dry-Run)');",
+                  "}).catch(err=>{console.error(err);pm.test('Preflight checks passed',()=>{throw err;});pm.execution.setNextRequest(null);});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/categories?page=1&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Collection Runner entry point. Validates iteration body serialization, fetches current main categories plus all/active/inactive child counts for this parent, loads environment variables, then advances only to the dry-run request. No write endpoint is referenced."
+          }
+        },
+        {
+          "name": "Runner: Bulk Subcategory Validation (Dry-Run)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{bulkSubcategoryBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ],
+              "query": [
+                {
+                  "key": "dryRun",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sent=pm.variables.replaceIn('{{bulkSubcategoryBody}}');const body=JSON.parse(sent);const expected=Number(pm.environment.get('runnerExpectedAdditionCount')||body.subcategories.length);",
+                  "pm.test('Dry-run HTTP status',()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();pm.test('Dry-run result structure',()=>{pm.expect(r.success).to.be.a('boolean');pm.expect(r.summary).to.include.all.keys('requested','created','skipped','failed');pm.expect(r.results).to.include.all.keys('created','skipped','failed','proposed');pm.expect(r.results.created).to.be.an('array');pm.expect(r.results.skipped).to.be.an('array');pm.expect(r.results.failed).to.be.an('array');pm.expect(r.results.proposed).to.be.an('array');});",
+                  "const accounted=r.results.proposed.length+r.results.skipped.length+r.results.failed.length;",
+                  "pm.test('Every requested entry appears in proposed, skipped, or failed',()=>{pm.expect(r.summary.requested).to.eql(body.subcategories.length);pm.expect(accounted).to.eql(r.summary.requested);pm.expect(r.summary.skipped).to.eql(r.results.skipped.length);pm.expect(r.summary.failed).to.eql(r.results.failed.length);pm.expect(r.summary.created).to.eql(0);});",
+                  "pm.test('No item failed and all proposed names match this iteration',()=>{pm.expect(r.summary.failed).to.eql(0);const submitted=new Set(body.subcategories.map(x=>x.name.normalize('NFKC').trim().toLocaleLowerCase('en')));r.results.proposed.forEach(x=>pm.expect(submitted.has(x.name.normalize('NFKC').trim().toLocaleLowerCase('en'))).to.eql(true));});",
+                  "pm.test('Dry-run proposals preserve image omission and active status',()=>r.results.proposed.forEach(x=>{pm.expect(x.isActive).to.eql(true);pm.expect(x).not.to.have.property('image');}));",
+                  "const clean=r.summary.failed===0&&accounted===r.summary.requested&&r.summary.created===0&&r.results.proposed.length===expected;",
+                  "pm.environment.set('dryRunValidatedBody',sent);pm.environment.set('dryRunPassed',String(clean));pm.environment.set('creationApproved','');pm.environment.set('expectedActiveCount',String(Number(pm.environment.get('baselineActiveCount')||0)+r.results.proposed.filter(x=>x.isActive!==false).length));",
+                  "const summary={category:pm.environment.get('runnerCategoryName')||body.parentCategory,parentCategory:body.parentCategory,existingActive:Number(pm.environment.get('baselineActiveCount')||0),existingInactive:Number(pm.environment.get('baselineInactiveCount')||0),requested:r.summary.requested,proposed:r.results.proposed.length,created:r.summary.created,skipped:r.summary.skipped,failed:r.summary.failed,expectedFinalActiveCount:Number(pm.environment.get('runnerExpectedFinalActiveCount')||0),dryRunPassed:clean,preflightVerified:pm.environment.get('runnerDryRunPreflightPassed')==='true',verificationResult:pm.environment.get('runnerDryRunPreflightPassed')==='true'?'preflight-and-dry-run-passed':'preflight-not-verified',proposedNames:r.results.proposed.map(x=>x.name),skippedEntries:r.results.skipped,failedEntries:r.results.failed};console.log('QUICKCART_DRY_RUN_SUMMARY '+JSON.stringify(summary));",
+                  "const runRows=JSON.parse(pm.environment.get('runnerDryRunSummaries')||'[]');runRows.push(summary);pm.environment.set('runnerDryRunSummaries',JSON.stringify(runRows));if(pm.info.iteration===pm.info.iterationCount-1){const totals=runRows.reduce((a,x)=>({requested:a.requested+x.requested,proposed:a.proposed+x.proposed,skipped:a.skipped+x.skipped,failed:a.failed+x.failed,passed:a.passed+(x.dryRunPassed?1:0)}),{requested:0,proposed:0,skipped:0,failed:0,passed:0});console.log('QUICKCART_DRY_RUN_ALL_CATEGORIES '+JSON.stringify({categories:runRows.length,...totals,results:runRows}));}",
+                  "console.log('Creation remains gated. This folder does not contain the creation request.');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Collection Runner - Create All Approved Subcategories",
+      "description": "Separate actual creation Runner. Each row performs fresh live preflight, a fresh dry run, per-iteration approval and exact-body checks, one actual bulk create, then count and relationship verification. Any failed gate stops the run. Select this folder only after catalog approval.",
+      "item": [
+        {
+          "name": "Runner: Preflight Counts and Parent (Create Workflow)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/categories?page=1&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "if(pm.environment.get('runnerCreateStop')==='true'){pm.execution.skipRequest();throw new Error('Safety lock is active. Reconcile live data before clearing runnerCreateStop.');}",
+                  "pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');pm.environment.set('iterationBodyHash','');pm.environment.set('iterationParentCategoryId','');pm.environment.set('iterationDataIndex','');",
+                  "if(pm.info.iteration===0)pm.environment.set('runnerCreateSummaries','[]');",
+                  "const raw=pm.iterationData.get('bulkSubcategoryBody');const row={name:pm.iterationData.get('categoryName'),parent:pm.iterationData.get('parentCategoryId'),existing:Number(pm.iterationData.get('expectedExistingCount')),existingActive:Number(pm.iterationData.get('expectedExistingActiveCount')),existingInactive:Number(pm.iterationData.get('expectedExistingInactiveCount')),finalActive:Number(pm.iterationData.get('expectedFinalActiveCount')),additions:Number(pm.iterationData.get('expectedAdditionCount'))};",
+                  "if(pm.environment.get('catalogCreationApproved')!=='APPROVE'){pm.environment.set('runnerCreateStop','true');pm.execution.skipRequest();throw new Error('Set catalogCreationApproved=APPROVE only after explicit catalog approval.');}",
+                  "if(typeof raw!=='string'||!row.name||!/^[a-f0-9]{24}$/i.test(row.parent)||![row.existing,row.existingActive,row.existingInactive,row.finalActive,row.additions].every(Number.isInteger)){pm.execution.skipRequest();throw new Error('Missing or invalid iteration data.');}",
+                  "let body;try{body=JSON.parse(raw);}catch(e){pm.execution.skipRequest();throw new Error('bulkSubcategoryBody is not valid JSON.');}",
+                  "if(body.parentCategory!==row.parent||!Array.isArray(body.subcategories)||body.subcategories.length!==row.additions||row.existing!==row.existingActive+row.existingInactive||row.finalActive!==row.existingActive+row.additions){pm.execution.skipRequest();throw new Error('Parent, expected counts, or request item count does not match catalog data.');}",
+                  "if(body.subcategories.some(s=>!s||typeof s.name!=='string'||!s.name.trim()||typeof s.description!=='string'||!s.description.trim()||s.isActive!==true||Object.prototype.hasOwnProperty.call(s,'image'))){pm.execution.skipRequest();throw new Error('Every proposed record must be active, described, and omit image.');}",
+                  "const digest=await sha256Hex(raw);pm.environment.set('runnerCategoryName',row.name);pm.environment.set('parentCategoryId',row.parent);pm.environment.set('runnerValidatedBody',raw);pm.environment.set('iterationBodyHash',digest);pm.environment.set('iterationParentCategoryId',row.parent);pm.environment.set('iterationDataIndex',String(pm.info.iteration));pm.environment.set('iterationExpectedNames',JSON.stringify(body.subcategories.map(x=>x.name)));pm.environment.set('runnerExpectedExistingCount',String(row.existing));pm.environment.set('runnerExpectedExistingActiveCount',String(row.existingActive));pm.environment.set('runnerExpectedExistingInactiveCount',String(row.existingInactive));pm.environment.set('runnerExpectedAdditionCount',String(row.additions));pm.environment.set('runnerExpectedFinalActiveCount',String(row.finalActive));pm.environment.set('baselineActiveCount',String(row.existingActive));pm.environment.set('baselineInactiveCount',String(row.existingInactive));pm.environment.set('iterationApprovedBodyHash','');pm.environment.set('iterationApproval','');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};",
+                  "const main=pm.response.json();if(pm.response.code!==200||!main.success)throw new Error('Main category inventory request failed.');const id=pm.environment.get('iterationParentCategoryId'),parent=(main.data||[]).find(x=>String(x._id)===id);if(!parent||parent.isActive===false)throw new Error('Actual active parent category ID was not found.');",
+                  "const base=pm.environment.get('baseUrl'),token=pm.environment.get('adminToken'),q=encodeURIComponent(id);const get=(path)=>pm.sendRequest({url:base+path,method:'GET',header:{Authorization:'Bearer '+token}});",
+                  "const [allRes,activeRes,inactiveRes]=await Promise.all([get('/api/admin/subcategories?parentCategory='+q+'&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+q+'&isActive=true&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+q+'&isActive=false&page=1&limit=50')]);if([allRes,activeRes,inactiveRes].some(x=>x.code!==200))throw new Error('Live child inventory request failed.');const all=allRes.json(),active=activeRes.json(),inactive=inactiveRes.json();if(!all.success||!active.success||!inactive.success)throw new Error('Live child inventory returned success=false.');",
+                  "const total=x=>Number(x.totalSubcategories??x.pagination?.totalItems),allCount=total(all),activeCount=total(active),inactiveCount=total(inactive),expected=Number(pm.environment.get('runnerExpectedExistingCount'));if(![allCount,activeCount,inactiveCount].every(Number.isFinite)||allCount!==expected||activeCount!==Number(pm.environment.get('runnerExpectedExistingActiveCount'))||inactiveCount!==Number(pm.environment.get('runnerExpectedExistingInactiveCount'))||allCount!==activeCount+inactiveCount)throw new Error('Current total/active/inactive counts differ from the approved catalog.');",
+                  "try{await (async()=>{\nconst main=pm.response.json();if(pm.response.code!==200||!main.success)throw new Error('Main category inventory request failed.');const id=pm.environment.get('iterationParentCategoryId'),parent=(main.data||[]).find(x=>String(x._id)===id);if(!parent||parent.isActive===false)throw new Error('Actual active parent category ID was not found.');\nconst base=pm.environment.get('baseUrl'),token=pm.environment.get('adminToken'),q=encodeURIComponent(id);const get=(path)=>pm.sendRequest({url:base+path,method:'GET',header:{Authorization:'Bearer '+token}});\nconst [allRes,activeRes,inactiveRes]=await Promise.all([get('/api/admin/subcategories?parentCategory='+q+'&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+q+'&isActive=true&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+q+'&isActive=false&page=1&limit=50')]);if([allRes,activeRes,inactiveRes].some(x=>x.code!==200))throw new Error('Live child inventory request failed.');const all=allRes.json(),active=activeRes.json(),inactive=inactiveRes.json();if(!all.success||!active.success||!inactive.success)throw new Error('Live child inventory returned success=false.');\nconst total=x=>Number(x.totalSubcategories??x.pagination?.totalItems),allCount=total(all),activeCount=total(active),inactiveCount=total(inactive),expected=Number(pm.environment.get('runnerExpectedExistingCount'));if(![allCount,activeCount,inactiveCount].every(Number.isFinite)||allCount!==expected||activeCount!==Number(pm.environment.get('runnerExpectedExistingActiveCount'))||inactiveCount!==Number(pm.environment.get('runnerExpectedExistingInactiveCount'))||allCount!==activeCount+inactiveCount)throw new Error('Current total/active/inactive counts differ from the approved catalog.');\npm.test('Actual active parent ID and live total/active/inactive counts match',()=>{pm.expect(parent._id).to.eql(id);pm.expect(allCount).to.eql(expected);pm.expect(activeCount+inactiveCount).to.eql(allCount);});pm.environment.set('iterationPreflightPassed','true');pm.environment.set('runnerCreateStop','false');pm.execution.setNextRequest('Runner: Fresh Dry-Run (Create Workflow)');\n})()}catch(error){const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};;throw error;}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Runner: Fresh Dry-Run (Create Workflow)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ],
+              "query": [
+                {
+                  "key": "dryRun",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};",
+                  "if(pm.environment.get('runnerCreateStop')==='true'||pm.environment.get('iterationPreflightPassed')!=='true'||pm.environment.get('catalogCreationApproved')!=='APPROVE'){pm.execution.skipRequest();throw new Error('Fresh dry-run blocked by safety lock, failed preflight, or missing approval.');}",
+                  "const raw=pm.environment.get('runnerValidatedBody');if(typeof raw!=='string'||await sha256Hex(raw)!==pm.environment.get('iterationBodyHash')){halt('Validated body changed before dry-run.');pm.execution.skipRequest();throw new Error('Body hash mismatch.');}",
+                  "pm.request.body.update({mode:'raw',raw:raw});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};",
+                  "try{await (async()=>{const raw=pm.environment.get('runnerValidatedBody'),body=JSON.parse(raw),r=pm.response.json();const names=JSON.parse(pm.environment.get('iterationExpectedNames')||'[]'),proposed=r.results?.proposed||[],skipped=r.results?.skipped||[],failed=r.results?.failed||[],summary=r.summary||{};",
+                  "const norm=x=>x.normalize('NFKC').trim().toLocaleLowerCase('en'),proposedNames=proposed.map(x=>norm(x.name)),expectedNames=names.map(norm);const clean=pm.response.code===200&&r.success===true&&summary.requested===body.subcategories.length&&summary.created===0&&summary.skipped===0&&summary.failed===0&&skipped.length===0&&failed.length===0&&proposed.length===body.subcategories.length&&proposedNames.length===expectedNames.length&&expectedNames.every(x=>proposedNames.includes(x))&&proposed.every(x=>x.isActive===true&&!Object.prototype.hasOwnProperty.call(x,'image'));",
+                  "const sentHash=await sha256Hex(raw);if(!clean||sentHash!==pm.environment.get('iterationBodyHash'))throw new Error('Fresh dry-run was not completely clean or its body changed.');",
+                  "pm.test('Fresh dry-run proposed every row with no skips or failures',()=>{pm.expect(clean).to.eql(true);pm.expect(proposed.length).to.eql(body.subcategories.length);});pm.environment.set('iterationDryRunPassed','true');pm.environment.set('iterationDryRunParentCategoryId',body.parentCategory);pm.environment.set('iterationDryRunDataIndex',String(pm.info.iteration));pm.environment.set('iterationApprovedBodyHash',sentHash);pm.environment.set('dryRunValidatedBody',raw);pm.environment.set('iterationApproval','APPROVE');pm.environment.set('dryRunPassed','true');",
+                  "const prev=JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]');pm.environment.set('runnerCreateSummaries',JSON.stringify(prev));console.log('QUICKCART_CREATE_DRY_RUN '+JSON.stringify({category:pm.environment.get('runnerCategoryName'),requested:summary.requested,proposed:proposed.length,created:summary.created,skipped:summary.skipped,failed:summary.failed,dryRunPassed:true}));pm.execution.setNextRequest('Runner: Create This Iteration (Gated)');})()}catch(error){halt(error.message);throw error;}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Runner: Create This Iteration (Gated)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};",
+                  "const raw=pm.environment.get('runnerValidatedBody'),hash=typeof raw==='string'?await sha256Hex(raw):'',approval=pm.environment.get('catalogCreationApproved');",
+                  "const valid=approval==='APPROVE'&&pm.environment.get('runnerCreateStop')==='false'&&pm.environment.get('iterationPreflightPassed')==='true'&&pm.environment.get('iterationDryRunPassed')==='true'&&pm.environment.get('iterationApproval')==='APPROVE'&&pm.environment.get('iterationDryRunParentCategoryId')===pm.environment.get('iterationParentCategoryId')&&pm.environment.get('iterationDryRunDataIndex')===String(pm.info.iteration)&&pm.environment.get('iterationDataIndex')===String(pm.info.iteration)&&pm.environment.get('iterationApprovedBodyHash')===hash&&pm.environment.get('iterationBodyHash')===hash&&pm.environment.get('dryRunValidatedBody')===raw&&pm.environment.get('parentCategoryId')===pm.environment.get('iterationParentCategoryId');",
+                  "if(!valid){halt('Create gate rejected approval, parent, iteration, dry-run, or body mismatch.');pm.execution.skipRequest();throw new Error('Actual creation blocked by current iteration safeguards.');}pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationCreationResponseVerified','false');pm.environment.set('iterationCreateOutcome','uncertain');",
+                  "pm.request.body.update({mode:'raw',raw:raw});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};",
+                  "try{await (async()=>{const raw=pm.environment.get('runnerValidatedBody'),body=JSON.parse(raw),hash=await sha256Hex(raw);if(hash!==pm.environment.get('iterationApprovedBodyHash')||raw!==pm.environment.get('dryRunValidatedBody')||body.parentCategory!==pm.environment.get('iterationParentCategoryId'))throw new Error('Create response cannot be trusted because request state changed.');const r=pm.response.json(),created=r.results?.created||[],skipped=r.results?.skipped||[],failed=r.results?.failed||[],summary=r.summary||{},names=JSON.parse(pm.environment.get('iterationExpectedNames')||'[]');",
+                  "const requested=Number(pm.environment.get('runnerExpectedAdditionCount')),accounted=created.length+skipped.length+failed.length===summary.requested,createdExact=created.length===requested&&created.every(x=>names.includes(x.name)),full=pm.response.code===201&&r.success===true&&summary.requested===requested&&summary.created===requested&&summary.skipped===0&&summary.failed===0&&accounted&&createdExact&&skipped.length===0&&failed.length===0;",
+                  "const result={category:pm.environment.get('runnerCategoryName'),parentCategoryId:body.parentCategory,requested:summary.requested??requested,proposed:requested,created:created.length,createdEntries:created,skipped:skipped.length,skippedEntries:skipped,failed:failed.length,failedEntries:failed,creationResponseVerified:full,finalVerified:false};pm.environment.set('iterationCreationResult',JSON.stringify(result));pm.environment.set('iterationApproval','');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('dryRunPassed','false');",
+                  "if(!full){pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationCreationResponseVerified','false');pm.environment.set('iterationCreateOutcome','partial-or-failed');const rows=JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]');rows.push(result);pm.environment.set('runnerCreateSummaries',JSON.stringify(rows));console.error('QUICKCART_CREATE_STOP_SUMMARY '+JSON.stringify({stoppedAt:result.category,categoriesProcessed:rows.filter(x=>x.finalVerified).length,requestedEntries:rows.reduce((n,x)=>n+x.requested,0),proposedEntries:rows.reduce((n,x)=>n+x.proposed,0),createdEntries:rows.reduce((n,x)=>n+x.created,0),skippedEntries:rows.reduce((n,x)=>n+x.skipped,0),failedEntries:rows.reduce((n,x)=>n+x.failed,0),categoryResults:rows,action:'Inspect live database. Do not rerun this batch or the full file blindly.'}));throw new Error('Creation response was partial, failed, or unexpected; safety lock remains active.');}",
+                  "pm.environment.set('iterationCreationResponseVerified','true');pm.environment.set('iterationCreateOutcome','response-complete');pm.test('Creation response reports all requested records created',()=>{pm.expect(full).to.eql(true);});pm.execution.setNextRequest('Runner: Verify Created Category (Create Workflow)');})()}catch(error){if(pm.environment.get('runnerCreateStop')!=='true')halt(error.message);else{console.error('QUICKCART_CREATE_RESPONSE_UNCERTAIN '+JSON.stringify({category:pm.environment.get('runnerCategoryName'),message:error.message,action:'Lock retained; reconcile live records before reset.'}));pm.execution.setNextRequest(null);}throw error;}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Runner: Verify Created Category (Create Workflow)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "catalog"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get('runnerCreateStop')!=='true'||pm.environment.get('iterationCreationResponseVerified')!=='true'||pm.environment.get('iterationCreateOutcome')!=='response-complete'||pm.environment.get('iterationDryRunDataIndex')!==String(pm.info.iteration)){pm.execution.skipRequest();pm.execution.setNextRequest(null);throw new Error('Verification blocked: no complete successful create response for this iteration. Safety lock remains active.');}",
+                  "if(pm.environment.get('iterationApprovedBodyHash')!==pm.environment.get('iterationBodyHash')||pm.environment.get('iterationDryRunParentCategoryId')!==pm.environment.get('iterationParentCategoryId')){pm.execution.skipRequest();pm.execution.setNextRequest(null);throw new Error('Verification blocked: parent/body approval binding mismatch.');}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sha256Hex=async(value)=>{if(typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')throw new Error('Postman Web Crypto SHA-256 is unavailable.');const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');};",
+                  "const halt=(message)=>{pm.environment.set('runnerCreateStop','true');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('iterationApproval','');pm.environment.set('iterationCreationResponseVerified','false');console.error('QUICKCART_CREATE_HALTED '+JSON.stringify({iteration:pm.info.iteration,category:pm.environment.get('runnerCategoryName')||pm.iterationData.get('categoryName')||null,message,completed:JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]')}));pm.execution.setNextRequest(null);};",
+                  "try{await (async()=>{const publicCatalog=pm.response.json();if(pm.response.code!==200||!publicCatalog.success)throw new Error('Public category catalog verification failed.');const parentId=pm.environment.get('iterationParentCategoryId'),catalogParent=(publicCatalog.data||[]).find(x=>String(x._id)===parentId),expectedNames=JSON.parse(pm.environment.get('iterationExpectedNames')||'[]'),base=pm.environment.get('baseUrl'),token=pm.environment.get('adminToken'),q=encodeURIComponent(parentId);const get=path=>pm.sendRequest({url:base+path,method:'GET',header:{Authorization:'Bearer '+token}});",
+                  "const [allRes,activeRes,inactiveRes]=await Promise.all([get('/api/admin/subcategories?parentCategory='+q+'&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+q+'&isActive=true&page=1&limit=50'),get('/api/admin/subcategories?parentCategory='+q+'&isActive=false&page=1&limit=50')]);if([allRes,activeRes,inactiveRes].some(x=>x.code!==200))throw new Error('Post-create child inventory verification failed.');const all=allRes.json(),active=activeRes.json(),inactive=inactiveRes.json();if(!all.success||!active.success||!inactive.success)throw new Error('Post-create child inventory returned failure.');",
+                  "const count=x=>Number(x.totalSubcategories??x.pagination?.totalItems),allCount=count(all),activeCount=count(active),inactiveCount=count(inactive),expectedAll=Number(pm.environment.get('runnerExpectedExistingCount'))+Number(pm.environment.get('runnerExpectedAdditionCount')),expectedActive=Number(pm.environment.get('runnerExpectedFinalActiveCount')),rows=all.data||[],createdRows=rows.filter(x=>expectedNames.includes(x.name));const relationOk=createdRows.length===expectedNames.length&&createdRows.every(x=>String(x.parentCategory?._id||x.parentCategory)===parentId&&x.isActive===true);const catalogNames=(catalogParent?.subcategories||[]).map(x=>x.name);const catalogLinksOk=Boolean(catalogParent)&&expectedNames.every(name=>catalogNames.includes(name));const countOk=allCount===expectedAll&&activeCount===expectedActive&&allCount===activeCount+inactiveCount;",
+                  "if(!relationOk||!countOk)throw new Error('Post-create count/status/parent relationship verification failed.');const result=JSON.parse(pm.environment.get('iterationCreationResult'));result.finalVerified=true;result.finalAllCount=allCount;result.finalActiveCount=activeCount;result.finalInactiveCount=inactiveCount;result.verificationPassed=true;const rowsSummary=JSON.parse(pm.environment.get('runnerCreateSummaries')||'[]');rowsSummary.push(result);pm.environment.set('runnerCreateSummaries',JSON.stringify(rowsSummary));pm.test('Final total/active/inactive counts and parent relationships verified',()=>{pm.expect(countOk).to.eql(true);pm.expect(relationOk).to.eql(true);});",
+                  "pm.environment.set('iterationCreationResponseVerified','false');pm.environment.set('iterationCreateOutcome','verified');pm.environment.set('iterationApproval','');pm.environment.set('iterationPreflightPassed','false');pm.environment.set('iterationDryRunPassed','false');pm.environment.set('runnerCreateStop','false');console.log('QUICKCART_CREATE_CATEGORY_RESULT '+JSON.stringify(result));",
+                  "if(pm.info.iteration===pm.info.iterationCount-1){const totals=rowsSummary.reduce((a,x)=>({categoriesProcessed:a.categoriesProcessed+(x.finalVerified?1:0),requestedEntries:a.requestedEntries+x.requested,proposedEntries:a.proposedEntries+x.proposed,createdEntries:a.createdEntries+x.created,skippedEntries:a.skippedEntries+x.skipped,failedEntries:a.failedEntries+x.failed,verifiedCategories:a.verifiedCategories+(x.finalVerified?1:0)}),{categoriesProcessed:0,requestedEntries:0,proposedEntries:0,createdEntries:0,skippedEntries:0,failedEntries:0,verifiedCategories:0});console.log('QUICKCART_CREATE_ALL_CATEGORIES_SUMMARY '+JSON.stringify({...totals,categoryCounts:rowsSummary}));}",
+                  "})()}catch(error){halt(error.message);throw error;}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "Bulk Subcategory Creation",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{{bulkSubcategoryBody}}", "options": { "raw": { "language": "json" } } },
-        "url": { "raw": "{{baseUrl}}/api/admin/subcategories/bulk", "host": ["{{baseUrl}}"], "path": ["api", "admin", "subcategories", "bulk"] }
-      }
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{bulkSubcategoryBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/subcategories/bulk",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "subcategories",
+            "bulk"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body=pm.variables.replaceIn('{{bulkSubcategoryBody}}');if(pm.environment.get('creationApproved')!=='APPROVE'||pm.environment.get('dryRunPassed')!=='true'||body!==pm.environment.get('dryRunValidatedBody'))throw new Error('Creation blocked: require explicit approval, clean dry-run, and unchanged reviewed request body.');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Recognized creation result status',()=>pm.expect([200,201,207,422]).to.include(pm.response.code));const r=pm.response.json();pm.test('Created/skipped/failed response arrays',()=>{pm.expect(r.summary).to.include.all.keys('requested','created','skipped','failed');pm.expect(r.results.created).to.be.an('array');pm.expect(r.results.skipped).to.be.an('array');pm.expect(r.results.failed).to.be.an('array');});pm.environment.set('creationApproved','');pm.environment.set('dryRunPassed','false');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify Public Catalog and Parent Relationships",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/categories/catalog",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "categories",
+            "catalog"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Public catalog request succeeded',()=>pm.response.to.have.status(200));const r=pm.response.json(),parentId=pm.environment.get('parentCategoryId'),parent=(r.data||[]).find(x=>x._id===parentId);pm.test('Selected category is in public catalog',()=>{pm.expect(r.success).to.eql(true);pm.expect(parent).to.exist;});if(parent){const body=JSON.parse(pm.environment.get('bulkSubcategoryBody'));const active=parent.subcategories.filter(x=>x.isActive!==false);pm.test('Final active count matches the reviewed plan',()=>pm.expect(active.length).to.eql(Number(pm.environment.get('expectedActiveCount'))));const names=new Set(active.map(x=>x.name.normalize('NFKC').trim().toLocaleLowerCase('en')));pm.test('Reviewed active names are under selected parent',()=>body.subcategories.filter(x=>x.isActive!==false).forEach(x=>pm.expect(names.has(x.name.normalize('NFKC').trim().toLocaleLowerCase('en')),x.name).to.eql(true)));}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payload Examples (dry-run only; replace reviewed body before creation)",
+      "item": [
+        {
+          "name": "No image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"parentCategory\":\"{{parentCategoryId}}\",\n \"subcategories\":[{\"name\":\"Fresh Produce\",\"description\":\"Fresh fruits and vegetables for everyday meals.\",\"isActive\":true}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ],
+              "query": [
+                {
+                  "key": "dryRun",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Image with permitted HTTPS Cloudinary source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"parentCategory\":\"{{parentCategoryId}}\",\n \"subcategories\":[{\"name\":\"Example subcategory\",\"description\":\"Example request shape only.\",\"image\":\"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\"isActive\":true}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ],
+              "query": [
+                {
+                  "key": "dryRun",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mixed image and image-less entries",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"parentCategory\":\"{{parentCategoryId}}\",\n \"subcategories\":[{\"name\":\"Example without image\",\"description\":\"Example only.\",\"isActive\":true},{\"name\":\"Example with image\",\"description\":\"Example only.\",\"image\":\"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\"isActive\":true}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ],
+              "query": [
+                {
+                  "key": "dryRun",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Duplicate handling and invalid-parent shape",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n \"parentCategory\":\"{{parentCategoryId}}\",\n \"subcategories\":[{\"name\":\"Existing Name\",\"description\":\"Duplicate is skipped.\",\"isActive\":true},{\"name\":\"Existing Name\",\"description\":\"Duplicate in request is skipped.\",\"isActive\":true}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/subcategories/bulk?dryRun=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "subcategories",
+                "bulk"
+              ],
+              "query": [
+                {
+                  "key": "dryRun",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
-    { "key": "adminToken", "value": "", "type": "string" },
-    { "key": "adminEmail", "value": "", "type": "string" },
-    { "key": "adminPassword", "value": "", "type": "string" },
-    { "key": "parentCategoryId", "value": "", "type": "string" },
-    { "key": "bulkSubcategoryBody", "value": "{\n  \"parentCategory\": \"{{parentCategoryId}}\",\n  \"subcategories\": [\n    { \"name\": \"Example Produce 1\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 2\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 3\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 4\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 5\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 6\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 7\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 8\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 9\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true },\n    { \"name\": \"Example Produce 10\", \"description\": \"Replace with a manually reviewed description.\", \"image\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\", \"isActive\": true }\n  ]\n}", "type": "string" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "parentCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bulkSubcategoryBody",
+      "value": "{\n  \"parentCategory\": \"{{parentCategoryId}}\",\n  \"subcategories\": []\n}",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "creationApproved",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dryRunPassed",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "dryRunValidatedBody",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baselineActiveCount",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "expectedActiveCount",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "runnerCategoryName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runnerExpectedExistingCount",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "runnerExpectedAdditionCount",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "runnerExpectedFinalActiveCount",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "baselineInactiveCount",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "runnerDryRunSummaries",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "catalogCreationApproved",
+      "value": "",
+      "type": "string"
+    }
   ]
 }

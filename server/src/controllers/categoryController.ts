@@ -348,16 +348,21 @@ export const createSubcategoryController = async (req: AuthenticatedRequest, res
     const parentCategory = String(req.body?.parentCategory ?? "").trim();
     if (!name) throw new Error("Subcategory name is required.");
     if (!parentCategory) throw new Error("Select a main category.");
-    if (!req.file) throw new Error("A subcategory image is required.");
-
-    const uploaded = await uploadImageToCloudinary(req.file.buffer, "quickcart/categories/subcategories");
-    uploadedPublicId = uploaded.public_id;
+    let image: string | undefined;
+    let imagePublicId: string | undefined;
+    if (req.file) {
+      const uploaded = await uploadImageToCloudinary(req.file.buffer, "quickcart/categories/subcategories");
+      if (!uploaded.secure_url?.startsWith("https://") || !uploaded.public_id?.trim()) throw new Error("Cloudinary did not return a valid image reference.");
+      uploadedPublicId = uploaded.public_id;
+      image = uploaded.secure_url;
+      imagePublicId = uploaded.public_id;
+    }
     const data = await createSubcategory({
       name,
       description: req.body.description === undefined ? undefined : String(req.body.description),
       parentCategory,
-      image: uploaded.secure_url,
-      imagePublicId: uploaded.public_id,
+      image,
+      imagePublicId,
       isActive: parseActive(req.body?.isActive) ?? true,
     });
     uploadedPublicId = undefined;
@@ -412,6 +417,7 @@ export const updateSubcategoryController = async (req: AuthenticatedRequest, res
     let imagePublicId: string | undefined;
     if (req.file) {
       const uploaded = await uploadImageToCloudinary(req.file.buffer, "quickcart/categories/subcategories");
+      if (!uploaded.secure_url?.startsWith("https://") || !uploaded.public_id?.trim()) throw new Error("Cloudinary did not return a valid image reference.");
       uploadedPublicId = uploaded.public_id;
       image = uploaded.secure_url;
       imagePublicId = uploaded.public_id;

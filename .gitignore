@@ -96,3 +96,21 @@ logs/
 
 *.swp
 *.swo
+
+# Database backups and exports
+*.bson
+*.bson.gz
+*.archive
+*.archive.gz
+*.dump
+*.dump.gz
+*.backup
+*.bak
+*.sql.gz
+*.tar.gz
+*.tgz
+
+# Local category inventory and approval-specific Runner inputs
+server/postman/category-subcategory-catalog-report.md
+server/postman/category-subcategory-catalog-review.json
+server/postman/category-subcategory-runner-data.json

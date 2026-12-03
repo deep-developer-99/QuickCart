@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import SubcategoryImage from "../../components/user/SubcategoryImage";
 
 import {
   getAdminHomepageSections,
@@ -161,7 +162,7 @@ const AdminHomepageSections = () => {
                 {filteredAvailable.map((category) => {
                   const isSelected = selectedIds.has(category._id);
                   return <li key={category._id}>
-                    {category.image ? <img src={category.image} alt="" /> : <span className="ahs-image-placeholder" aria-hidden="true">▧</span>}
+                    <SubcategoryImage name={category.name} image={category.image} className="ahs-image-placeholder" lazy={false} optimize={false} />
                     <span className="ahs-category-name"><strong>{category.name}</strong><small>{parentName(category)}</small></span>
                     <button type="button" className={isSelected ? "ahs-selected" : ""} onClick={() => addSection(category)} disabled={isSelected}>{isSelected ? "Selected" : "Add section"}</button>
                   </li>;
@@ -182,7 +183,7 @@ const AdminHomepageSections = () => {
                     <button type="button" aria-label={`Move ${section.subCategory?.name || "section"} up`} onClick={() => moveSection(index, -1)} disabled={index === 0}>↑</button>
                     <button type="button" aria-label={`Move ${section.subCategory?.name || "section"} down`} onClick={() => moveSection(index, 1)} disabled={index === draft.length - 1}>↓</button>
                   </div>
-                  {section.subCategory?.image ? <img src={section.subCategory.image} alt="" /> : <span className="ahs-image-placeholder" aria-hidden="true">▧</span>}
+                  {section.subCategory ? <SubcategoryImage name={section.subCategory.name} image={section.subCategory.image} className="ahs-image-placeholder" lazy={false} optimize={false} /> : <span className="ahs-image-placeholder" aria-hidden="true">??</span>}
                   <div className="ahs-section-details">
                     <strong>{section.subCategory?.name || "Unavailable subcategory"}</strong>
                     <small>{section.subCategory

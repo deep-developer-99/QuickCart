@@ -20,7 +20,7 @@ type InputSubcategory = {
   name: string;
   normalizedName: string;
   description?: string;
-  image: string;
+  image?: string;
   isActive: boolean;
   index: number;
 };
@@ -30,10 +30,10 @@ export type BulkSubcategoryResult = {
   message: string;
   summary: { requested: number; created: number; skipped: number; failed: number };
   results: {
-    created: Array<{ name: string; id: string; image: string }>;
+    created: Array<{ name: string; id: string; image?: string }>;
     skipped: Array<{ name: string; reason: string }>;
     failed: Array<{ name: string; reason: string }>;
-    proposed?: Array<{ name: string; normalizedName: string; description?: string; image: string; isActive: boolean }>;
+    proposed?: Array<{ name: string; normalizedName: string; description?: string; image?: string; isActive: boolean }>;
   };
 };
 
@@ -91,7 +91,7 @@ const dependencies: BulkSubcategoryDependencies = {
   downloadImage: downloadSubcategoryImage,
   uploadImage: async (buffer, folder) => {
     const uploaded = await uploadImageToCloudinary(buffer, folder);
-    if (!uploaded.secure_url || !uploaded.public_id) {
+    if (!uploaded.secure_url?.startsWith("https://") || !uploaded.public_id?.trim()) {
       if (uploaded.public_id) await deleteImageFromCloudinary(uploaded.public_id).catch(() => undefined);
       throw new SubcategoryImageError("Cloudinary did not return a valid image reference.");
     }
@@ -123,13 +123,15 @@ const parseInput = (body: unknown): { parentCategory: string; inputs: InputSubca
     if (!isRecord(raw) || Object.keys(raw).some((key) => !["name", "description", "image", "isActive"].includes(key))) {
       throw new BulkSubcategoryRequestError(`Subcategory at index ${index} contains invalid fields.`);
     }
-    if (typeof raw.name !== "string" || typeof raw.image !== "string") {
-      throw new BulkSubcategoryRequestError(`Subcategory at index ${index} requires string name and image fields.`);
+    if (typeof raw.name !== "string") {
+      throw new BulkSubcategoryRequestError(`Subcategory at index ${index} requires a string name.`);
     }
     const name = raw.name.trim();
-    const image = raw.image.trim();
+    if (raw.image !== undefined && raw.image !== null && typeof raw.image !== "string") {
+      throw new BulkSubcategoryRequestError(`Subcategory at index ${index} image must be a string, null, or omitted.`);
+    }
+    const image = typeof raw.image === "string" ? raw.image.trim() : "";
     if (!name) throw new BulkSubcategoryRequestError(`Subcategory at index ${index} has an empty name.`);
-    if (!image) throw new BulkSubcategoryRequestError(`Subcategory at index ${index} has an empty image URL.`);
     if (raw.description !== undefined && typeof raw.description !== "string") {
       throw new BulkSubcategoryRequestError(`Subcategory at index ${index} description must be a string.`);
     }
@@ -140,7 +142,7 @@ const parseInput = (body: unknown): { parentCategory: string; inputs: InputSubca
       name,
       normalizedName: normalizeCategoryName(name),
       description: typeof raw.description === "string" ? raw.description.trim() : undefined,
-      image,
+      ...(image ? { image } : {}),
       isActive: raw.isActive ?? true,
       index,
     });
@@ -196,11 +198,13 @@ export const processBulkSubcategories = async (
       continue;
     }
 
-    try {
-      await deps.validateImageSource(input.image);
-    } catch (error) {
-      results.failed.push({ name: input.name, reason: error instanceof SubcategoryImageError ? error.message : "Image URL is invalid, unsafe, or not permitted." });
-      continue;
+    if (input.image) {
+      try {
+        await deps.validateImageSource(input.image);
+      } catch (error) {
+        results.failed.push({ name: input.name, reason: error instanceof SubcategoryImageError ? error.message : "Image URL is invalid, unsafe, or not permitted." });
+        continue;
+      }
     }
 
     if (dryRun) {
@@ -208,7 +212,7 @@ export const processBulkSubcategories = async (
         name: input.name,
         normalizedName: input.normalizedName,
         ...(input.description !== undefined ? { description: input.description } : {}),
-        image: input.image,
+        ...(input.image ? { image: input.image } : {}),
         isActive: input.isActive,
       });
       continue;
@@ -216,19 +220,19 @@ export const processBulkSubcategories = async (
 
     let uploadedPublicId: string | undefined;
     try {
-      const buffer = await deps.downloadImage(input.image);
-      const uploaded = await deps.uploadImage(buffer, SUBCATEGORY_IMAGE_FOLDER);
-      uploadedPublicId = uploaded.public_id;
+      const uploaded = input.image
+        ? await deps.uploadImage(await deps.downloadImage(input.image), SUBCATEGORY_IMAGE_FOLDER)
+        : undefined;
+      uploadedPublicId = uploaded?.public_id;
       const saved = await deps.saveSubcategory({
         name: input.name,
         description: input.description,
         parentCategory,
-        image: uploaded.secure_url,
-        imagePublicId: uploaded.public_id,
+        ...(uploaded ? { image: uploaded.secure_url, imagePublicId: uploaded.public_id } : {}),
         isActive: input.isActive,
       });
       uploadedPublicId = undefined;
-      results.created.push({ name: input.name, id: saved._id.toString(), image: saved.image || uploaded.secure_url });
+      results.created.push({ name: input.name, id: saved._id.toString(), ...(saved.image ? { image: saved.image } : {}) });
       existingNormalized.add(input.normalizedName);
     } catch (error) {
       if (uploadedPublicId) await deps.deleteImage(uploadedPublicId).catch(() => undefined);

@@ -25,10 +25,15 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/auth/vendor/register",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "vendor", "register"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "vendor",
+                "register"
+              ]
             }
           },
           "response": []
@@ -49,10 +54,15 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/auth/vendor/login",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "vendor", "login"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "vendor",
+                "login"
+              ]
             }
           },
           "response": []
@@ -73,10 +83,15 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/auth/admin/login",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "admin", "login"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "login"
+              ]
             }
           },
           "response": []
@@ -97,10 +112,14 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/auth/me",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "me"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
             }
           },
           "response": []
@@ -112,10 +131,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/auth/logout",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "logout"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
             }
           },
           "response": []
@@ -136,10 +159,15 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/auth/phone/send-otp",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "phone", "send-otp"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "phone",
+                "send-otp"
+              ]
             }
           },
           "response": []
@@ -160,10 +188,15 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/auth/phone/verify-otp",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "auth", "phone", "verify-otp"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "phone",
+                "verify-otp"
+              ]
             }
           },
           "response": []
@@ -189,10 +222,13 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/products",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
             }
           },
           "response": []
@@ -204,10 +240,13 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/products",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
             }
           },
           "response": []
@@ -219,10 +258,13 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/products?search=desi",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products"],
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
               "query": [
                 {
                   "key": "search",
@@ -239,15 +281,18 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5000/api/products?category=6aa1344a62ec4e3130f840ea",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products"],
+              "raw": "{{baseUrl}}/api/products?category={{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
               "query": [
                 {
                   "key": "category",
-                  "value": "6aa1344a62ec4e3130f840ea"
+                  "value": "{{categoryId}}"
                 }
               ]
             }
@@ -260,11 +305,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5000/api/products?search=milk&category=6aa1344a62ec4e3130f840ea",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products"],
+              "raw": "{{baseUrl}}/api/products?search=milk&category={{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
               "query": [
                 {
                   "key": "search",
@@ -272,7 +320,7 @@
                 },
                 {
                   "key": "category",
-                  "value": "6aa1344a62ec4e3130f840ea"
+                  "value": "{{categoryId}}"
                 }
               ]
             }
@@ -286,10 +334,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/products/vendor",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products", "vendor"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products",
+                "vendor"
+              ]
             }
           },
           "response": []
@@ -310,10 +362,14 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/products/6aa2a9a8d98b9c13b675fbba",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products", "6aa2a9a8d98b9c13b675fbba"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products",
+                "6aa2a9a8d98b9c13b675fbba"
+              ]
             }
           },
           "response": []
@@ -325,10 +381,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/products/6aa2a00069139f96476a819b",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products", "6aa2a00069139f96476a819b"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products",
+                "6aa2a00069139f96476a819b"
+              ]
             }
           },
           "response": []
@@ -340,10 +400,15 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/products/6aa2a00069139f96476a819b/restore",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "products", "6aa2a00069139f96476a819b", "restore"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "products",
+                "6aa2a00069139f96476a819b",
+                "restore"
+              ]
             }
           },
           "response": []
@@ -360,10 +425,13 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/categories",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "categories"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
             }
           },
           "response": []
@@ -374,11 +442,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:5000/api/categories/6aa1344a62ec4e3130f840e8",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "categories", "6aa1344a62ec4e3130f840e8"]
+              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ]
             }
           },
           "response": []
@@ -395,10 +467,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/vendors",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "admin", "vendors"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors"
+              ]
             }
           },
           "response": []
@@ -410,9 +486,9 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/vendors/6aa666f62ae0f14789a0c1d9/approve",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
+              "host": [
+                "localhost"
+              ],
               "path": [
                 "api",
                 "admin",
@@ -431,9 +507,9 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/vendors/6aa666f62ae0f14789a0c1d9/deactivate",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
+              "host": [
+                "localhost"
+              ],
               "path": [
                 "api",
                 "admin",
@@ -452,10 +528,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/products",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "admin", "products"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products"
+              ]
             }
           },
           "response": []
@@ -467,10 +547,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/users",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "admin", "users"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
             }
           },
           "response": []
@@ -482,10 +566,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "admin", "orders"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "orders"
+              ]
             }
           },
           "response": []
@@ -497,10 +585,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/admin/dashboard",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "admin", "dashboard"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard"
+              ]
             }
           },
           "response": []
@@ -526,10 +618,13 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/addresses",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "addresses"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "addresses"
+              ]
             }
           },
           "response": []
@@ -541,10 +636,13 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/addresses",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "addresses"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "addresses"
+              ]
             }
           },
           "response": []
@@ -556,10 +654,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/addresses/6aa4ff08ca7aaaca94098460",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "addresses", "6aa4ff08ca7aaaca94098460"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "addresses",
+                "6aa4ff08ca7aaaca94098460"
+              ]
             }
           },
           "response": []
@@ -580,10 +682,14 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/addresses/6aa4ff08ca7aaaca94098460",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "addresses", "6aa4ff08ca7aaaca94098460"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "addresses",
+                "6aa4ff08ca7aaaca94098460"
+              ]
             }
           },
           "response": []
@@ -595,10 +701,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/addresses/6aa4ff08ca7aaaca94098460",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "addresses", "6aa4ff08ca7aaaca94098460"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "addresses",
+                "6aa4ff08ca7aaaca94098460"
+              ]
             }
           },
           "response": []
@@ -615,10 +725,13 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/cart",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "cart"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "cart"
+              ]
             }
           },
           "response": []
@@ -639,10 +752,13 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/cart",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "cart"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "cart"
+              ]
             }
           },
           "response": []
@@ -663,10 +779,14 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/cart/6aa2a9a8d98b9c13b675fbba",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "cart", "6aa2a9a8d98b9c13b675fbba"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "6aa2a9a8d98b9c13b675fbba"
+              ]
             }
           },
           "response": []
@@ -678,10 +798,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/cart/6aa2a9a8d98b9c13b675fbba",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "cart", "6aa2a9a8d98b9c13b675fbba"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "6aa2a9a8d98b9c13b675fbba"
+              ]
             }
           },
           "response": []
@@ -693,10 +817,13 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/cart",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "cart"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "cart"
+              ]
             }
           },
           "response": []
@@ -722,10 +849,13 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
             }
           },
           "response": []
@@ -746,10 +876,13 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
             }
           },
           "response": []
@@ -761,10 +894,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/orders/my-orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders", "my-orders"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "my-orders"
+              ]
             }
           },
           "response": []
@@ -776,10 +913,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/orders/6aa64568efaf01eaa102bc6b",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders", "6aa64568efaf01eaa102bc6b"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "6aa64568efaf01eaa102bc6b"
+              ]
             }
           },
           "response": []
@@ -791,10 +932,14 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/orders/vendor",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders", "vendor"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "vendor"
+              ]
             }
           },
           "response": []
@@ -815,10 +960,15 @@
             },
             "url": {
               "raw": "http://localhost:5000/api/orders/6aa64568efaf01eaa102bc6b/status",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders", "6aa64568efaf01eaa102bc6b", "status"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "6aa64568efaf01eaa102bc6b",
+                "status"
+              ]
             }
           },
           "response": []
@@ -830,15 +980,32 @@
             "header": [],
             "url": {
               "raw": "http://localhost:5000/api/orders/vendor/dashboard",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "5000",
-              "path": ["api", "orders", "vendor", "dashboard"]
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "vendor",
+                "dashboard"
+              ]
             }
           },
           "response": []
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
     }
   ]
 }

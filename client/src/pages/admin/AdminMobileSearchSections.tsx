@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import SubcategoryImage from "../../components/user/SubcategoryImage";
 import { createAdminMobileSearchSection, deleteAdminMobileSearchSection, getAdminMobileSearchSections, reorderAdminMobileSearchSections, setAdminMobileSearchSectionStatus, updateAdminMobileSearchSection } from "../../services/mobileSearchSectionService";
 import type { AdminMobileSearchData, AdminMobileSearchSection } from "../../types/mobileSearchSection";
 import { getCategoryCatalog } from "../../services/productService";
@@ -119,7 +120,7 @@ export default function AdminMobileSearchSections() {
         </div>
       </section>
       <section className="amss-card"><h2>Configured sections</h2>{data.sections.length ? <ol className="amss-list">{data.sections.map((section, index) => <li key={section._id}>
-        <span className="amss-order">{index + 1}</span>{section.subCategory?.image ? <img src={section.subCategory.image} alt="" /> : <span className="amss-image-placeholder">▧</span>}
+        <span className="amss-order">{index + 1}</span>{section.subCategory ? <SubcategoryImage name={section.subCategory.name} image={section.subCategory.image} className="amss-image-placeholder" lazy={false} optimize={false} /> : <span className="amss-image-placeholder">??</span>}
         <div className="amss-details"><strong>{section.subCategory?.name || "Unavailable subcategory"}</strong><small>{section.subCategory?.parentCategory?.name || "Parent category unavailable"}</small></div>
         <button className="amss-edit" onClick={() => beginEdit(section)} disabled={busy || !section.subCategory?.parentCategory?._id}>Edit</button>
         <div className="amss-reorder"><button aria-label="Move up" onClick={() => move(index, -1)} disabled={busy || index === 0}>↑</button><button aria-label="Move down" onClick={() => move(index, 1)} disabled={busy || index === data.sections.length - 1}>↓</button></div>
