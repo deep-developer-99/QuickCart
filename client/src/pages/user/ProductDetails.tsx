@@ -4,12 +4,12 @@ import type { MouseEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import ProductCard from "../../components/user/ProductCard";
+import ProductImage from "../../components/user/ProductImage";
 import { useCart } from "../../context/useCart";
 import { useCartLogin } from "../../hooks/useCartLogin";
 import { getProductById, getProducts } from "../../services/productService";
 import type { Product } from "../../types/product";
 import { getVariantDiscountPercentage, getVariantSellingPrice, hasVariantDiscount } from "../../utils/productPricing";
-import { createCloudinarySrcSet, optimizeCloudinaryImageUrl } from "../../utils/cloudinaryImage";
 import { peekPublicCached } from "../../services/queryCache";
 
 import "./ProductDetails.css";
@@ -135,7 +135,7 @@ const ProductDetails = () => {
   const discountPercentage = getVariantDiscountPercentage(selectedVariant);
   const cartQuantity = product ? getQuantity(product._id, selectedVariant?._id) : 0;
   const galleryImages = product
-    ? [product.image].filter(Boolean)
+    ? [product.image].filter((image): image is string => typeof image === "string" && image.trim().length > 0)
     : [];
 
   const selectVariant = (variant: NonNullable<Product["variants"]>[number]) => {
@@ -245,25 +245,7 @@ const ProductDetails = () => {
             <div className="product-details-left-column">
               <div className="product-details-gallery">
                 <div className="product-details-image-wrapper">
-                  {selectedImage && (
-                    <img
-                      src={optimizeCloudinaryImageUrl(selectedImage, { width: 960 })}
-                      srcSet={createCloudinarySrcSet(selectedImage, [480, 720, 960, 1200])}
-                      sizes="(max-width: 900px) 100vw, 50vw"
-                      alt={product.name}
-                      className="product-details-image"
-                      fetchPriority="high"
-                      decoding="async"
-                      onError={(event) => {
-                        if (event.currentTarget.getAttribute("src") !== product.image) event.currentTarget.src = product.image;
-                        else {
-                          event.currentTarget.hidden = true;
-                          event.currentTarget.nextElementSibling?.classList.add("product-details-image-fallback--visible");
-                        }
-                      }}
-                    />
-                  )}
-                  <span className="product-details-image-fallback" aria-hidden="true">Image unavailable</span>
+                  <ProductImage name={product.name} image={selectedImage} sizes="(max-width: 900px) 100vw, 50vw" srcSetWidths={[480, 720, 960, 1200]} alt={product.name} className="product-details-image" lazy={false} />
                   {hasDiscount && <span className="product-discount-badge">{discountPercentage}% OFF</span>}
                 </div>
                 {galleryImages.length > 0 && (
@@ -277,7 +259,7 @@ const ProductDetails = () => {
                         aria-label={`Show product image ${index + 1}`}
                         aria-pressed={selectedImage === image}
                       >
-                        <img src={optimizeCloudinaryImageUrl(image, { width: 160 })} srcSet={createCloudinarySrcSet(image, [80, 120, 160, 240])} sizes="80px" alt="" loading="lazy" decoding="async" />
+                        <ProductImage name={product.name} image={image} sizes="80px" className="product-details-thumbnail-image" alt={`${product.name} image ${index + 1}`} />
                       </button>
                     ))}
                   </div>

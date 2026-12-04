@@ -7,8 +7,9 @@ import { createPaginationMeta, getPagination } from "../utils/pagination";
 
 interface CreateProductData {
   name: string;
+  brand?: string;
   description: string;
-  image: string;
+  image?: string;
   imagePublicId?: string;
   variants: Array<{ _id?: string; quantity: number; unit: string; price: number; discountPrice?: number; stock: number; isActive?: boolean }>;
   category: string;
@@ -17,6 +18,7 @@ interface CreateProductData {
 
 interface UpdateProductData {
   name?: string;
+  brand?: string;
   description?: string;
   image?: string;
   imagePublicId?: string;
@@ -181,7 +183,15 @@ export const createProduct = async (data: CreateProductData, vendorId: string) =
   const variants = validateVariants(data.variants);
   if (!variants) throw validationError("Add at least one product variant.");
   if (variants) for (const variant of variants) delete (variant as any)._id;
-  return Product.create({ ...data, variants, ...categories, vendor: vendorId, isActive: true });
+  const brand = data.brand?.trim();
+  return Product.create({
+    ...data,
+    ...(brand ? { brand } : {}),
+    variants,
+    ...categories,
+    vendor: vendorId,
+    isActive: true,
+  });
 };
 
 export const getAllProducts = async (

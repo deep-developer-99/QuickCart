@@ -4,8 +4,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { getProducts, type PublicProductListResponse } from "../../services/productService";
 import type { Product } from "../../types/product";
 import ProductCard from "../../components/user/ProductCard";
+import ProductImage from "../../components/user/ProductImage";
 import { addRecentSearch, useRecentSearches } from "../../hooks/useRecentSearches";
-import { createCloudinarySrcSet, optimizeCloudinaryImageUrl } from "../../utils/cloudinaryImage";
 import { peekPublicCached } from "../../services/queryCache";
 
 import "./SearchResults.css";
@@ -137,7 +137,7 @@ const SearchResults = () => {
                   <div className="search-suggestions" role="listbox" aria-label="Product suggestions">
                     {suggestions.map((product) => (
                       <button type="button" role="option" className="search-suggestion" key={product._id} onClick={() => openProduct(product)}>
-                        <img src={optimizeCloudinaryImageUrl(product.image, { width: 120 })} srcSet={createCloudinarySrcSet(product.image, [80, 120, 180])} sizes="64px" alt="" loading="lazy" decoding="async" />
+                        <ProductImage name={product.name} image={product.image} sizes="64px" className="search-suggestion-image" alt={product.name} />
                         <span>{product.name}</span>
                         <span className="search-suggestion-arrow" aria-hidden="true">↗</span>
                       </button>

@@ -15,11 +15,13 @@ import {
 import type { Category, Product } from "../../types/product";
 import { activeSubcategoriesForParent } from "../../utils/categorySelection";
 import Pagination from "../../components/common/Pagination";
+import ProductImage from "../../components/user/ProductImage";
 
 import "./VendorProducts.css";
 
 interface ProductForm {
   name: string;
+  brand: string;
   description: string;
   category: string;
   subCategory: string;
@@ -29,6 +31,7 @@ const units = ["g", "kg", "ml", "L", "pcs", "pc", "set", "pack", "m", "cm", "doz
 
 const initialForm: ProductForm = {
   name: "",
+  brand: "",
   description: "",
   category: "",
   subCategory: "",
@@ -265,11 +268,6 @@ const VendorProducts = () => {
       return;
     }
 
-    if (!editingProduct && !imageFile) {
-      setError("Product image is required.");
-      return;
-    }
-
     if (variants.length === 0) { setError("Add at least one product variant with a known pack size."); return; }
     const variantKeys = new Set<string>();
     for (const variant of variants) {
@@ -316,6 +314,7 @@ const VendorProducts = () => {
       const formData = new FormData();
 
       formData.append("name", form.name.trim());
+      formData.append("brand", form.brand.trim());
       formData.append("description", form.description.trim());
       formData.append("category", form.category);
       formData.append("subCategory", form.subCategory);
@@ -371,6 +370,7 @@ const VendorProducts = () => {
 
     setForm({
       name: product.name,
+      brand: product.brand || "",
       description: product.description || "",
       category: categoryId || "",
       subCategory: typeof product.subCategory === "string"
@@ -544,11 +544,7 @@ const VendorProducts = () => {
                       {/* Image */}
 
                       <div className="vendor-product-image">
-                        {product.image ? (
-                          <img src={product.image} alt={product.name} />
-                        ) : (
-                          <div className="no-image">No Image</div>
-                        )}
+                        <ProductImage name={product.name} image={product.image} alt={product.name} className="vendor-product-card-image" />
 
                         <span
                           className={`product-status ${
@@ -685,6 +681,11 @@ const VendorProducts = () => {
                 />
               </div>
 
+              <div className="form-group">
+                <label htmlFor="brand">Brand (optional)</label>
+                <input id="brand" name="brand" type="text" value={form.brand} onChange={handleChange} placeholder="Enter brand name" />
+              </div>
+
               {/* Category */}
 
               <div className="form-group">
@@ -782,11 +783,9 @@ const VendorProducts = () => {
                     : ""}
                 </small>
 
-                {imagePreview && (
-                  <div className="product-image-preview">
-                    <img src={imagePreview} alt="Product preview" />
-                  </div>
-                )}
+                <div className="product-image-preview">
+                  <ProductImage name={form.name || editingProduct?.name || "Product"} image={imagePreview || undefined} alt={`${form.name || "Product"} preview`} className="product-form-image-preview" optimize={false} lazy={false} />
+                </div>
               </div>
 
               {/* Description */}

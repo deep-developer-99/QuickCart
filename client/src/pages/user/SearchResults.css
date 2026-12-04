@@ -22,6 +22,7 @@
 .search-suggestion:last-child { border-bottom: 0; }
 .search-suggestion:hover { background: #f8fbf8; }
 .search-suggestion img { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 8px; background: #f4f6f4; object-fit: cover; }
+.search-suggestion-image { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 8px; }
 .search-suggestion-arrow { margin-left: auto; color: #869188; font-size: 18px; }
 .search-product-skeleton { min-height: 252px; border: 1px solid #edf0ed; border-radius: 7px; background: linear-gradient(100deg, #f3f5f3 30%, #fafbfa 45%, #f3f5f3 60%); background-size: 200% 100%; animation: searchShimmer 1.2s ease-in-out infinite; }
 @keyframes searchShimmer { to { background-position-x: -200%; } }

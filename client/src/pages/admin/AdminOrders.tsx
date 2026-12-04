@@ -3,6 +3,7 @@ import axios from "axios";
 
 import { getAdminOrders } from "../../services/adminService";
 import Pagination from "../../components/common/Pagination";
+import ProductImage from "../../components/user/ProductImage";
 
 import type { OrderStatus } from "../../types/order";
 
@@ -205,7 +206,7 @@ const AdminOrders = () => {
                           className="admin-order-item"
                           key={`${order._id}-${index}`}
                         >
-                          <img src={item.image} alt={item.name} />
+                          <ProductImage name={item.name} image={item.image} alt={item.name} className="admin-order-item-image" />
 
                           <div className="admin-order-item-info">
                             <strong>{item.name}</strong>

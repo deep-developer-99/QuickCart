@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QuickCart Product Catalog Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "importRunId",
+    "catalogReviewedAt",
+    "products"
+  ],
+  "anyOf": [
+    { "not": { "required": ["environment"] } },
+    { "required": ["environment"] }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "importRunId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 100
+    },
+    "catalogReviewedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/product"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "environment": {
+      "enum": ["development", "production"]
+    }
+  },
+  "$defs": {
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantity",
+        "unit",
+        "referencePrice",
+        "approvedSellingPrice",
+        "stock",
+        "inventoryVerified",
+        "isActive"
+      ],
+      "properties": {
+        "quantity": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "g",
+            "kg",
+            "ml",
+            "L",
+            "pcs",
+            "pc",
+            "set",
+            "pack",
+            "m",
+            "cm",
+            "dozen",
+            "pair"
+          ]
+        },
+        "referencePrice": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "referenceMrp": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "approvedSellingPrice": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "discountPrice": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "stock": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventoryVerified": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "approvedPrice": {
+          "type": "boolean"
+        },
+        "samplePrice": {
+          "type": "boolean"
+        },
+        "sampleInventory": {
+          "type": "boolean"
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "brand",
+        "description",
+        "categoryId",
+        "subCategoryId",
+        "vendorId",
+        "variants",
+        "sourceUrl",
+        "researchedAt",
+        "activeApproved"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 20
+        },
+        "categoryId": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$"
+        },
+        "subCategoryId": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$"
+        },
+        "vendorId": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "researchedAt": {
+          "type": "string",
+          "format": "date"
+        },
+        "activeApproved": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "format": "uri"
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/variant"
+          }
+        }
+      }
+    }
+  }
+}
+

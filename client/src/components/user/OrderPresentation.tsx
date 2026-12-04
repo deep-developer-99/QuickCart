@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { FiCheck, FiClock, FiPackage, FiTruck } from "react-icons/fi";
+import ProductImage from "./ProductImage";
 import type { OrderStatus } from "../../types/order";
 import "./OrderCard.css";
 
@@ -15,9 +15,9 @@ export const OrderStatusIcon = ({ status }: { status: OrderStatus }) => {
   return <span className="order-status-icon" data-status={status} aria-hidden="true"><Icon /></span>;
 };
 
-export const OrderThumbnail = ({ src }: { src?: string }) => {
-  const [failed, setFailed] = useState(false);
+export const OrderThumbnail = ({ src, name }: { src?: string | null; name?: string }) => {
+  const displayName = name || "??";
   return <span className="order-thumbnail" aria-hidden="true">
-    {src && !failed ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : <FiPackage />}
+    <ProductImage name={displayName} image={src} className="order-thumbnail-image" />
   </span>;
 };

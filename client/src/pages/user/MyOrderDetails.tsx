@@ -39,7 +39,7 @@ const OrderDetailContent = ({ order }: { order: Order }) => {
         <ul className="order-detail-items">
           {order.items.map((item, index) => (
             <li key={`${item.name}-${index}`}>
-              <OrderThumbnail key={item.image} src={item.image} />
+              <OrderThumbnail key={item.image} src={item.image} name={item.name} />
               <div>
                 <h3>{item.name}</h3>
                 <p>{item.variantQuantity != null && item.variantUnit

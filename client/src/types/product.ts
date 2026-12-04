@@ -16,8 +16,9 @@ export interface CategoryCatalogItem extends Category {
 export interface Product {
   _id: string;
   name: string;
+  brand?: string;
   description: string;
-  image: string;
+  image?: string | null;
   imagePublicId?: string;
   variants?: ProductVariant[];
   category: Category | string;

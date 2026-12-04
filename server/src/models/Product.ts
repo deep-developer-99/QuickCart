@@ -23,9 +23,12 @@ export interface ILegacyPricingReview {
 
 export interface IProduct extends Document {
   name: string;
+  brand?: string;
   description: string;
-  image: string;
+  image?: string;
   imagePublicId?: string;
+  catalogImportRunId?: string;
+  catalogImportKey?: string;
   variants: Types.DocumentArray<IProductVariant>;
   legacyPricingReview?: ILegacyPricingReview;
   category: Types.ObjectId;
@@ -51,9 +54,12 @@ variantSchema.path("discountPrice").validate(function (value: number | undefined
 const productSchema = new Schema<IProduct>(
   {
     name: { type: String, required: true, trim: true },
+    brand: { type: String, trim: true },
     description: { type: String, required: true, trim: true },
-    image: { type: String, required: true },
+    image: { type: String, trim: true },
     imagePublicId: { type: String },
+    catalogImportRunId: { type: String, trim: true, select: false },
+    catalogImportKey: { type: String, trim: true, select: false },
     variants: {
       type: [variantSchema],
       default: [],

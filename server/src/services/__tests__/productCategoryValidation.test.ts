@@ -26,6 +26,17 @@ test("Product schema keeps subCategory optional and defaults it to null for exis
   assert.equal(Product.schema.path("subCategory")?.options.required, undefined);
 });
 
+test("Product schema accepts a missing image and optional brand", () => {
+  const product = new Product({
+    name: "Amul Taaza Milk", description: "Toned milk", category: new Product()._id,
+    vendor: new Product()._id,
+    variants: [{ quantity: 500, unit: "ml", price: 30, stock: 5 }],
+  });
+  assert.equal(product.validateSync(), undefined);
+  assert.equal(product.image, undefined);
+  assert.equal(product.brand, undefined);
+});
+
 test("Product variants validate unit, quantity, price, stock, and unique size-unit pairs", () => {
   const base = {
     name: "Milk", description: "Fresh milk", image: "https://images.example/milk.webp",
@@ -68,6 +79,21 @@ test("allows products without a subcategory", async () => {
   try {
     await createProduct(productData, "vendor-id");
     assert.equal(saved?.subCategory, null);
+  } finally {
+    restoreFind();
+    restoreCreate();
+  }
+});
+
+test("creates an image-free product and trims an optional brand", async () => {
+  let saved: Record<string, unknown> | undefined;
+  const restoreFind = restoreMethod(Category, "findById", async () => main());
+  const restoreCreate = restoreMethod(Product, "create", async (input: Record<string, unknown>) => { saved = input; return input; });
+  try {
+    const { image: _image, ...withoutImage } = productData;
+    await createProduct({ ...withoutImage, brand: "  Amul  " }, "vendor-id");
+    assert.equal(saved?.image, undefined);
+    assert.equal(saved?.brand, "Amul");
   } finally {
     restoreFind();
     restoreCreate();

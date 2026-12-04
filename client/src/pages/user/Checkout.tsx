@@ -10,6 +10,7 @@ import { createAddress, getAddresses, updateAddress } from "../../services/addre
 
 import { detectCurrentLocation } from "../../services/locationService";
 import AddressMap from "../../components/common/AddressMap";
+import ProductImage from "../../components/user/ProductImage";
 
 import {
   createOrder,
@@ -912,7 +913,7 @@ const Checkout = ({ embedded = false, initialSelectedAddress, onBack, onAddressC
             </div>}
             <div className="checkout-cart-items">{cart.items.map((item) => (
               <div className="checkout-item" key={typeof item.product === "string" ? item.product : `${item.product._id}:${item.variantId ?? ""}`}>
-                {typeof item.product !== "string" && <img src={item.product.image} alt="" />}
+                {typeof item.product !== "string" && <ProductImage name={item.product.name} image={item.product.image} alt={item.product.name} className="checkout-item-image" />}
                 <b className="checkout-item-quantity">{item.quantity}×</b>
                 <span>{typeof item.product === "string" ? "Product" : item.product.name}{typeof item.product !== "string" && item.variantId && <small>{item.product.variants?.find((variant) => variant._id === item.variantId)?.quantity} {item.product.variants?.find((variant) => variant._id === item.variantId)?.unit}</small>}</span>
 

@@ -23,7 +23,7 @@ const OrderCard = ({ order }: { order: Order }) => {
       {order.items.length > 0 && (
         <div className="customer-order-card-items">
           {order.items.slice(0, THUMBNAIL_LIMIT).map((item, index) => (
-            <OrderThumbnail key={`${item.image}-${index}`} src={item.image} />
+            <OrderThumbnail key={`${item.image}-${index}`} src={item.image} name={item.name} />
           ))}
           {remaining > 0 && <span className="customer-order-card-more">+{remaining} more</span>}
         </div>

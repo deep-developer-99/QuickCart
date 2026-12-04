@@ -17,7 +17,7 @@ export interface OrderItem {
     | {
         _id: string;
         name: string;
-        image: string;
+        image?: string | null;
         price: number;
         discountPrice?: number;
       };
@@ -31,7 +31,7 @@ export interface OrderItem {
       };
 
   name: string;
-  image: string;
+  image?: string | null;
   price: number;
   discountedPrice?: number;
   discountPrice?: number;

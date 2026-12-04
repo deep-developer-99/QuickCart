@@ -38,29 +38,19 @@ export const createProductController = async (
       return;
     }
 
-    if (!req.file) {
-      res.status(400).json({
-        success: false,
-        message: "Product image is required",
-      });
-      return;
-    }
-
     const variants = readVariants(req.body.variants);
     if (!variants?.length) throw new Error("Add at least one product variant.");
-
-    const uploadedImage = await uploadImageToCloudinary(
-      req.file.buffer,
-      "quickcart/products",
-    );
+    const uploadedImage = req.file
+      ? await uploadImageToCloudinary(req.file.buffer, "quickcart/products")
+      : undefined;
 
     try {
       const product = await createProduct(
         {
           name: String(req.body.name ?? "").trim(),
+          brand: String(req.body.brand ?? "").trim() || undefined,
           description: String(req.body.description ?? "").trim(),
-          image: uploadedImage.secure_url,
-          imagePublicId: uploadedImage.public_id,
+          ...(uploadedImage ? { image: uploadedImage.secure_url, imagePublicId: uploadedImage.public_id } : {}),
           variants,
           category: String(req.body.category ?? ""),
           subCategory: String(req.body.subCategory ?? "").trim() || null,
@@ -74,7 +64,7 @@ export const createProductController = async (
         data: product,
       });
     } catch (error) {
-      await deleteImageFromCloudinary(uploadedImage.public_id).catch(() => {
+      if (uploadedImage) await deleteImageFromCloudinary(uploadedImage.public_id).catch(() => {
         console.error("Failed to clean up uploaded product image.");
       });
       throw error;
@@ -260,12 +250,12 @@ export const updateProductController = async (
     const product = await updateProduct(id, req.user.id, {
       name:
         req.body.name !== undefined ? String(req.body.name).trim() : undefined,
+      brand: req.body.brand !== undefined ? String(req.body.brand).trim() : undefined,
       description:
         req.body.description !== undefined
           ? String(req.body.description).trim()
           : undefined,
-      image,
-      imagePublicId,
+      ...(req.file ? { image, imagePublicId } : {}),
       variants,
       category:
         req.body.category !== undefined ? String(req.body.category) : undefined,

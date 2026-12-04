@@ -13,7 +13,7 @@ export interface ICashfreePaymentAttemptItem {
   variantUnit?: string;
   vendor: Types.ObjectId;
   name: string;
-  image: string;
+  image?: string;
   price: number;
   discountPrice?: number;
   discountedPrice: number;
@@ -49,7 +49,7 @@ const itemSchema = new Schema<ICashfreePaymentAttemptItem>(
     variantUnit: { type: String },
     vendor: { type: Schema.Types.ObjectId, ref: "Vendor", required: true },
     name: { type: String, required: true },
-    image: { type: String, required: true },
+    image: { type: String },
     price: { type: Number, required: true, min: 0 },
     discountPrice: { type: Number, min: 0 },
     discountedPrice: { type: Number, required: true, min: 0 },

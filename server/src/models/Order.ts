@@ -7,7 +7,7 @@ interface IOrderItem {
   variantUnit?: string;
   vendor: Types.ObjectId;
   name: string;
-  image: string;
+  image?: string;
   price: number;
   discountPrice?: number;
   discountedPrice?: number;
@@ -59,7 +59,6 @@ const orderItemSchema = new Schema<IOrderItem>(
 
     image: {
       type: String,
-      required: true,
     },
 
     price: {

@@ -3,14 +3,16 @@ import axios from "axios";
 
 import { getAdminProducts } from "../../services/adminService";
 import Pagination from "../../components/common/Pagination";
+import ProductImage from "../../components/user/ProductImage";
 
 import "./AdminProducts.css";
 
 interface AdminProduct {
   _id: string;
   name: string;
+  brand?: string;
   description: string;
-  image: string;
+  image?: string | null;
   variants?: Array<{ _id: string; quantity: number; unit: string; price: number; discountPrice?: number; stock: number; isActive: boolean }>;
   category:
     | {
@@ -119,11 +121,7 @@ const AdminProducts = () => {
               return (
                 <div className="admin-product-card" key={product._id}>
                   <div className="admin-product-image-wrapper">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="admin-product-image"
-                    />
+                    <ProductImage name={product.name} image={product.image} alt={product.name} className="admin-product-image" />
 
                     <span
                       className={`product-active-badge ${
@@ -136,6 +134,7 @@ const AdminProducts = () => {
 
                   <div className="admin-product-content">
                     <h3>{product.name}</h3>
+                    {product.brand && <p className="admin-product-brand">{product.brand}</p>}
 
                     <p className="admin-product-description">
                       {product.description}

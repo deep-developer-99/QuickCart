@@ -7,6 +7,7 @@ import {
 
 import type { Order, OrderStatus } from "../../types/order";
 import Pagination from "../../components/common/Pagination";
+import ProductImage from "../../components/user/ProductImage";
 
 import "./VendorOrders.css";
 
@@ -179,11 +180,7 @@ const VendorOrders = () => {
                         key={`${productId}-${index}`}
                       >
                         <div className="order-item-image">
-                          {item.image ? (
-                            <img src={item.image} alt={item.name} />
-                          ) : (
-                            <span>No Image</span>
-                          )}
+                          <ProductImage name={item.name} image={item.image} alt={item.name} className="vendor-order-item-image" />
                         </div>
 
                         <div className="order-item-info">
