@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { assertExternalIntegrationsEnabled } from "../config/stagingSafety";
 
 export type CashfreePaymentMethod =
   | "UPI_GPAY"
@@ -35,7 +36,37 @@ export interface CashfreePaymentStatus {
   rawStatus?: string;
 }
 
+export const classifyCashfreeOrderStatus = (
+  orderId: string,
+  order: any,
+  payments: any[],
+): CashfreePaymentStatus => {
+  const attempts = Array.isArray(payments) ? payments : [];
+  const successful = attempts.find((payment) => String(payment.payment_status).toUpperCase() === "SUCCESS");
+  const statuses = attempts.map((payment) => String(payment.payment_status || "").toUpperCase());
+  const orderStatus = String(order.order_status || "").toUpperCase();
+  const latest = attempts[0];
+  const hasPendingAttempt = statuses.some((status) => ["PENDING", "ACTIVE", "INITIATED"].includes(status));
+  const result = (status: CashfreePaymentStatus["status"], transactionId?: string, rawStatus?: string): CashfreePaymentStatus => ({
+    status,
+    orderId: String(order.order_id || orderId),
+    amount: Number(order.order_amount),
+    currency: String(order.order_currency || "INR"),
+    transactionId,
+    rawStatus: rawStatus || orderStatus || "PENDING",
+  });
+  if (orderStatus === "PAID" || successful) {
+    const id = successful ? String(successful.cf_payment_id || successful.payment_id || "") || undefined : undefined;
+    return result("paid", id, String(successful?.payment_status || orderStatus));
+  }
+  if ((statuses.length > 0 && !hasPendingAttempt && statuses.every((status) => ["FAILED", "USER_DROPPED", "CANCELLED", "EXPIRED"].includes(status))) || ["TERMINATED", "EXPIRED"].includes(orderStatus)) {
+    return result("failed", latest?.cf_payment_id ? String(latest.cf_payment_id) : undefined, String(latest?.payment_status || orderStatus));
+  }
+  return result("pending", latest?.cf_payment_id ? String(latest.cf_payment_id) : undefined, String(latest?.payment_status || orderStatus || "PENDING"));
+};
+
 const getConfig = () => {
+  assertExternalIntegrationsEnabled("Cashfree payments");
   const appId = process.env.CASHFREE_APP_ID?.trim();
   const secretKey = process.env.CASHFREE_SECRET_KEY?.trim();
   const environment = (process.env.CASHFREE_ENV || "sandbox")
@@ -179,52 +210,5 @@ export const fetchCashfreePaymentStatus = async (
     `/orders/${encodeURIComponent(orderId)}/payments`,
     { method: "GET" },
   );
-  const attempts = Array.isArray(payments) ? payments : [];
-  const successful = attempts.find(
-    (payment) => String(payment.payment_status).toUpperCase() === "SUCCESS",
-  );
-  const latest = attempts[0];
-  const orderStatus = String(order.order_status || "").toUpperCase();
-  const paymentStatus = String(latest?.payment_status || "").toUpperCase();
-
-  if (orderStatus === "PAID" || successful) {
-    return {
-      status: "paid",
-      orderId: String(order.order_id || orderId),
-      amount: Number(order.order_amount),
-      currency: String(order.order_currency || "INR"),
-      transactionId: successful
-        ? String(successful.cf_payment_id || successful.payment_id || "") ||
-          undefined
-        : undefined,
-      rawStatus: paymentStatus || orderStatus,
-    };
-  }
-  if (
-    ["FAILED", "USER_DROPPED", "CANCELLED", "EXPIRED"].includes(
-      paymentStatus,
-    ) ||
-    ["TERMINATED", "EXPIRED"].includes(orderStatus)
-  ) {
-    return {
-      status: "failed",
-      orderId: String(order.order_id || orderId),
-      amount: Number(order.order_amount),
-      currency: String(order.order_currency || "INR"),
-      transactionId: latest?.cf_payment_id
-        ? String(latest.cf_payment_id)
-        : undefined,
-      rawStatus: paymentStatus || orderStatus,
-    };
-  }
-  return {
-    status: "pending",
-    orderId: String(order.order_id || orderId),
-    amount: Number(order.order_amount),
-    currency: String(order.order_currency || "INR"),
-    transactionId: latest?.cf_payment_id
-      ? String(latest.cf_payment_id)
-      : undefined,
-    rawStatus: paymentStatus || orderStatus || "PENDING",
-  };
+  return classifyCashfreeOrderStatus(orderId, order, payments);
 };

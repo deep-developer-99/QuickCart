@@ -181,6 +181,25 @@ export const createCashfreeSessionController = async (
       return;
     }
 
+    const itemIdentity = (snapshot: ICashfreePaymentAttemptItem[]) => JSON.stringify(
+      snapshot.map(item => ({
+        productId: item.product.toString(),
+        variantId: item.variantId?.toString() || "",
+        quantity: item.quantity,
+      })).sort((a, b) => `${a.productId}:${a.variantId}`.localeCompare(`${b.productId}:${b.variantId}`)),
+    );
+    const unresolved = await CashfreePaymentAttempt.find({
+      user: req.user.id,
+      checkoutMode,
+      status: { $in: ["created", "pending"] },
+      fulfillmentStatus: { $ne: "fulfilled" },
+    }).select("itemsSnapshot");
+    const duplicatePurchase = unresolved.find(previous => itemIdentity(previous.itemsSnapshot) === itemIdentity(itemsSnapshot));
+    if (duplicatePurchase) {
+      res.status(409).json({ success: false, message: "A payment for this purchase is still being verified. Check its status before retrying." });
+      return;
+    }
+
     const cashfreeOrderId = `QC_CF_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
     attempt = await CashfreePaymentAttempt.create({
       user: new Types.ObjectId(req.user.id),

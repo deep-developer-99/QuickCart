@@ -1,5 +1,7 @@
 import dotenv from "dotenv";
-dotenv.config();
+const envPath = process.env.DOTENV_CONFIG_PATH ||
+  (process.env.NODE_ENV === "staging" ? ".env.staging" : ".env");
+dotenv.config({ path: envPath });
 
 import http from "http";
 import app from "./app";

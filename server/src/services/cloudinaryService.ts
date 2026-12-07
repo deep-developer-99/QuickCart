@@ -1,11 +1,16 @@
 import { UploadApiResponse } from "cloudinary";
 
 import cloudinary from "../config/cloudinary";
+import {
+  assertExternalIntegrationsEnabled,
+  stagingExternalIntegrationsDisabled,
+} from "../config/stagingSafety";
 
 export const uploadImageToCloudinary = (
   buffer: Buffer,
   folder: string,
 ): Promise<UploadApiResponse> => {
+  assertExternalIntegrationsEnabled("Cloudinary uploads");
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
@@ -34,6 +39,7 @@ export const uploadImageToCloudinary = (
 export const deleteImageFromCloudinary = async (
   publicId: string,
 ): Promise<void> => {
+  if (stagingExternalIntegrationsDisabled) return;
   await cloudinary.uploader.destroy(publicId, {
     resource_type: "image",
   });

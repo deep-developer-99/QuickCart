@@ -1,7 +1,9 @@
 import crypto from "crypto";
 import Razorpay from "razorpay";
+import { assertExternalIntegrationsEnabled } from "../config/stagingSafety";
 
 const getRazorpay = () => {
+  assertExternalIntegrationsEnabled("Razorpay payments");
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -35,6 +37,7 @@ export const verifyRazorpayPayment = (
   razorpayPaymentId: string,
   razorpaySignature: string,
 ) => {
+  assertExternalIntegrationsEnabled("Razorpay payments");
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
   if (!keySecret) {
@@ -64,6 +67,7 @@ export const fetchRazorpayOrder = async (razorpayOrderId: string) => {
 };
 
 export const getRazorpayKeyId = () => {
+  assertExternalIntegrationsEnabled("Razorpay payments");
   const keyId = process.env.RAZORPAY_KEY_ID;
 
   if (!keyId) {
