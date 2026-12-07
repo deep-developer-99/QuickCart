@@ -164,6 +164,7 @@ export const reconcileCashfreeAttempt = async (
       amount: attempt.amount,
       transactionId: provider.transactionId,
       providerStatus: provider.rawStatus,
+      orderStatus: provider.orderStatus,
       canResume: provider.canResume,
       paymentSessionId: attempt.paymentSessionId,
     };
@@ -177,6 +178,7 @@ export const reconcileCashfreeAttempt = async (
       providerOrderId: attempt.cashfreeOrderId,
       amount: attempt.amount,
       providerStatus: provider.rawStatus,
+      orderStatus: provider.orderStatus,
       canResume: provider.canResume,
       paymentSessionId: attempt.paymentSessionId,
     };
@@ -191,6 +193,7 @@ export const reconcileCashfreeAttempt = async (
       amount: attempt.amount,
       transactionId: provider.transactionId,
       providerStatus: provider.rawStatus,
+      orderStatus: provider.orderStatus,
       canResume: provider.canResume,
       paymentSessionId: attempt.paymentSessionId,
     };

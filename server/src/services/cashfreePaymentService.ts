@@ -39,6 +39,60 @@ export interface CashfreePaymentStatus {
   paymentSessionId?: string;
 }
 
+export type CashfreeRetryMode =
+  | "reuse_session"
+  | "create_new_session"
+  | "blocked";
+
+export const cashfreeRetryDecision = (status: {
+  status: string;
+  orderStatus?: string;
+  canResume?: boolean;
+  paymentSessionId?: string;
+}): { canRetry: boolean; retryMode: CashfreeRetryMode } => {
+  if (
+    status.status === "pending" ||
+    status.status === "paid" ||
+    status.status === "paid_needs_review"
+  ) {
+    return { canRetry: false, retryMode: "blocked" };
+  }
+  if (status.status === "unpaid" && status.canResume !== true) {
+    return { canRetry: false, retryMode: "blocked" };
+  }
+  if (status.status !== "failed" && status.status !== "unpaid") {
+    return { canRetry: false, retryMode: "blocked" };
+  }
+  if (
+    status.canResume === true &&
+    status.orderStatus === "ACTIVE" &&
+    status.paymentSessionId
+  ) {
+    return { canRetry: true, retryMode: "reuse_session" };
+  }
+  return { canRetry: true, retryMode: "create_new_session" };
+};
+
+export const isCashfreeOrderTerminationConfirmed = (
+  status: CashfreePaymentStatus,
+) =>
+  status.status === "failed" &&
+  status.canResume === false &&
+  ["TERMINATED", "EXPIRED"].includes(
+    String(status.orderStatus || "").toUpperCase(),
+  );
+
+export const isCashfreeOrderSessionReusable = (
+  status: {
+    status: string;
+    orderStatus?: string;
+    canResume?: boolean;
+  },
+) =>
+  ["unpaid", "failed"].includes(status.status) &&
+  status.orderStatus === "ACTIVE" &&
+  status.canResume === true;
+
 export class CashfreeApiError extends Error {
   constructor(
     message: string,
@@ -68,7 +122,14 @@ export const classifyCashfreeOrderStatus = (
   const allAttemptsTerminalUnsuccessful =
     statuses.length > 0 &&
     statuses.every((status) =>
-      ["FAILED", "USER_DROPPED", "CANCELLED", "EXPIRED"].includes(status),
+      [
+        "FAILED",
+        "USER_DROPPED",
+        "CANCELLED",
+        "EXPIRED",
+        "NOT_ATTEMPTED",
+        "VOID",
+      ].includes(status),
     );
   const result = (
     status: CashfreePaymentStatus["status"],
@@ -287,4 +348,22 @@ export const terminateCashfreeOrder = async (
     headers: { "x-idempotency-key": idempotencyKeyFor(`${orderId}:terminate`) },
     body: JSON.stringify({ order_status: "TERMINATED" }),
   });
+};
+
+export const verifyCashfreeWebhookSignature = (
+  rawBody: Buffer,
+  timestamp: string,
+  signature: string,
+): boolean => {
+  if (!timestamp || !signature) return false;
+  const expected = crypto
+    .createHmac("sha256", getConfig().secretKey)
+    .update(timestamp)
+    .update(rawBody)
+    .digest();
+  const received = Buffer.from(signature, "base64");
+  return (
+    received.length === expected.length &&
+    crypto.timingSafeEqual(received, expected)
+  );
 };

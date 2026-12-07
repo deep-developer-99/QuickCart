@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -12,22 +12,27 @@ const SearchBar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isSearchPage = location.pathname === "/search";
-  const value = isSearchPage
+  const locationQuery = isSearchPage
     ? new URLSearchParams(location.search).get("q") || ""
     : "";
   const { config } = useSearchSuggestions();
   const [isFocused, setIsFocused] = useState(false);
+  const [value, setValue] = useState(locationQuery);
+
+  useEffect(() => {
+    setValue(locationQuery);
+  }, [location.pathname, location.search]);
 
   const openSearch = () => {
     if (!isSearchPage) {
-      const query = value.trim();
+      const query = value;
       navigate(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
     }
   };
 
   const handleChange = (nextValue: string) => {
-    const query = nextValue.trim();
-    navigate(query ? `/search?q=${encodeURIComponent(query)}` : "/search", {
+    setValue(nextValue);
+    navigate(nextValue ? `/search?q=${encodeURIComponent(nextValue)}` : "/search", {
       replace: isSearchPage,
     });
   };
@@ -37,13 +42,17 @@ const SearchBar = () => {
     const query = value.trim();
     if (!query) return;
     addRecentSearch(query);
+    setValue(query);
     navigate(`/search?q=${encodeURIComponent(query)}`, {
       replace: isSearchPage,
     });
   };
 
   const handleClear = () => {
-    if (isSearchPage) navigate("/search", { replace: true });
+    if (isSearchPage) {
+      setValue("");
+      navigate("/search", { replace: true });
+    }
   };
 
   const handleFocus = () => {

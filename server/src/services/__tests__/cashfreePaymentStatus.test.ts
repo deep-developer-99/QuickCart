@@ -1,8 +1,13 @@
+import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   classifyCashfreeOrderStatus,
+  cashfreeRetryDecision,
   fetchCashfreePaymentStatus,
+  isCashfreeOrderSessionReusable,
+  isCashfreeOrderTerminationConfirmed,
+  verifyCashfreeWebhookSignature,
 } from "../cashfreePaymentService";
 
 const order = { order_id: "cf-order", order_amount: 125, order_currency: "INR" };
@@ -30,6 +35,14 @@ test("all terminal unsuccessful attempts allow checkout retry", () => {
   ]);
   assert.equal(result.status, "failed");
   assert.equal(result.canResume, true);
+
+  const notAttempted = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "ACTIVE" },
+    [{ payment_status: "NOT_ATTEMPTED" }],
+  );
+  assert.equal(notAttempted.status, "failed");
+  assert.equal(notAttempted.canResume, true);
 });
 
 test("an active provider order with no transactions is unpaid and immediately retryable", () => {
@@ -141,6 +154,115 @@ test("a terminal order with no transactions allows retry", () => {
     ).status,
     "failed",
   );
+});
+
+test("active orders with no in-flight transactions can reuse their existing session", () => {
+  const noAttempt = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "ACTIVE", payment_session_id: "session" },
+    [],
+  );
+  assert.equal(isCashfreeOrderSessionReusable(noAttempt), true);
+
+  const dropped = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "ACTIVE", payment_session_id: "session" },
+    [{ payment_status: "USER_DROPPED" }],
+  );
+  assert.equal(dropped.canResume, true);
+  assert.equal(isCashfreeOrderSessionReusable(dropped), true);
+
+  const pending = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "ACTIVE", payment_session_id: "session" },
+    [{ payment_status: "PENDING" }],
+  );
+  assert.equal(isCashfreeOrderSessionReusable(pending), false);
+});
+
+test("retry decisions distinguish session reuse, new sessions, and blocked transactions", () => {
+  assert.deepEqual(
+    cashfreeRetryDecision({
+      status: "unpaid",
+      orderStatus: "ACTIVE",
+      canResume: true,
+      paymentSessionId: "session",
+    }),
+    { canRetry: true, retryMode: "reuse_session" },
+  );
+  assert.deepEqual(
+    cashfreeRetryDecision({ status: "failed", orderStatus: "TERMINATED" }),
+    { canRetry: true, retryMode: "create_new_session" },
+  );
+  assert.deepEqual(
+    cashfreeRetryDecision({ status: "pending", canResume: false }),
+    { canRetry: false, retryMode: "blocked" },
+  );
+});
+
+test("Cashfree webhook signatures are checked against the exact raw body", () => {
+  const originalConfig = {
+    appId: process.env.CASHFREE_APP_ID,
+    secretKey: process.env.CASHFREE_SECRET_KEY,
+    environment: process.env.CASHFREE_ENV,
+  };
+  const secret = "webhook-test-secret";
+  process.env.CASHFREE_APP_ID = "test-app";
+  process.env.CASHFREE_SECRET_KEY = secret;
+  process.env.CASHFREE_ENV = "sandbox";
+  const timestamp = "1700000000000";
+  const rawBody = Buffer.from('{"type":"PAYMENT_SUCCESS_WEBHOOK"}');
+  const signature = crypto
+    .createHmac("sha256", secret)
+    .update(timestamp)
+    .update(rawBody)
+    .digest("base64");
+
+  try {
+    assert.equal(
+      verifyCashfreeWebhookSignature(rawBody, timestamp, signature),
+      true,
+    );
+    assert.equal(
+      verifyCashfreeWebhookSignature(
+        Buffer.from('{"type":"PAYMENT_FAILED_WEBHOOK"}'),
+        timestamp,
+        signature,
+      ),
+      false,
+    );
+  } finally {
+    for (const [key, value] of Object.entries({
+      CASHFREE_APP_ID: originalConfig.appId,
+      CASHFREE_SECRET_KEY: originalConfig.secretKey,
+      CASHFREE_ENV: originalConfig.environment,
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("only verified terminal Cashfree order states count as terminated", () => {
+  const active = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "ACTIVE" },
+    [{ payment_status: "USER_DROPPED" }],
+  );
+  const terminationRequested = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "TERMINATION_REQUESTED" },
+    [{ payment_status: "FAILED" }],
+  );
+  const terminated = classifyCashfreeOrderStatus(
+    "cf-order",
+    { ...order, order_status: "TERMINATED" },
+    [{ payment_status: "USER_DROPPED" }],
+  );
+
+  assert.equal(isCashfreeOrderTerminationConfirmed(active), false);
+  assert.equal(isCashfreeOrderTerminationConfirmed(terminationRequested), false);
+  assert.equal(isCashfreeOrderTerminationConfirmed(terminated), true);
 });
 
 test("an order marked paid without a successful payment record remains pending", () => {

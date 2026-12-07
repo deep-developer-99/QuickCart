@@ -22,6 +22,7 @@ import searchSuggestionRoutes from "./routes/searchSuggestionRoutes";
 import homepageSectionRoutes from "./routes/homepageSectionRoutes";
 import mobileCategoryNavigationRoutes from "./routes/mobileCategoryNavigationRoutes";
 import mobileSearchSectionRoutes from "./routes/mobileSearchSectionRoutes";
+import { cashfreeWebhookController } from "./controllers/cashfreeWebhookController";
 import { apiErrorHandler, apiRequestLogger } from "./middleware/apiRequestLogging";
 import { noStorePrivateResponse } from "./middleware/noStorePrivateResponse";
 
@@ -34,6 +35,12 @@ app.use(
     origin: [process.env.CLIENT_URL || "http://localhost:5173"],
     credentials: true,
   }),
+);
+
+app.post(
+  "/api/webhooks/cashfree",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  cashfreeWebhookController,
 );
 
 // Keep request parsing below the BSON document ceiling; MongoDB validates the final document size.

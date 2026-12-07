@@ -13,7 +13,10 @@ import { calculateCheckout } from "../services/checkoutService";
 import {
   createCashfreeOrder,
   fetchCashfreePaymentStatus,
+  isCashfreeOrderSessionReusable,
+  isCashfreeOrderTerminationConfirmed,
   terminateCashfreeOrder,
+  cashfreeRetryDecision,
   CashfreePaymentMethod,
 } from "../services/cashfreePaymentService";
 import {
@@ -93,18 +96,34 @@ const sendStatus = (res: Response, data: any) => {
       : data.status === "paid" || data.status === "paid_needs_review"
         ? "PAYMENT_ALREADY_SUCCESSFUL"
         : data.status === "unpaid" || data.status === "failed"
-          ? data.providerStatus === "NO_PAYMENT_ATTEMPTS"
-            ? "PAYMENT_RETRY_ALLOWED"
-            : data.canResume
-              ? "PAYMENT_SESSION_REUSABLE"
-              : "PAYMENT_RETRY_ALLOWED"
+          ? data.status === "unpaid" &&
+            data.providerStatus === "NO_PAYMENT_ATTEMPTS" &&
+            data.canResume &&
+            data.paymentSessionId
+            ? "PAYMENT_SESSION_REUSABLE"
+            : "PAYMENT_RETRY_ALLOWED"
           : "PAYMENT_STATUS_UNAVAILABLE";
   res.status(code).json({
     success: true,
     message: data.message || `Cashfree payment ${data.status}`,
-    data: { ...data, code: paymentCode },
+    data: { ...data, ...cashfreeRetryDecision(data), code: paymentCode },
   });
 };
+
+interface CashfreeCancellationStatus {
+  status: "paid" | "pending" | "failed" | "unpaid" | "paid_needs_review";
+  paymentId: string;
+  providerOrderId: string;
+  amount: number;
+  transactionId?: string;
+  providerStatus?: string;
+  orderStatus?: string;
+  order?: string;
+  canResume?: boolean;
+  paymentSessionId?: string;
+  cancelled?: boolean;
+  message?: string;
+}
 
 export const reconcileCashfreeCancellationController = async (
   req: AuthenticatedRequest,
@@ -128,7 +147,7 @@ export const reconcileCashfreeCancellationController = async (
     const attempt = await CashfreePaymentAttempt.findOne({
       _id: paymentId,
       user: req.user.id,
-    }).select("checkoutMode itemsSnapshot");
+    }).select("checkoutMode itemsSnapshot cashfreeOrderId");
     if (!attempt) {
       res.status(404).json({
         success: false,
@@ -151,23 +170,80 @@ export const reconcileCashfreeCancellationController = async (
         success: false,
         code: "PAYMENT_REQUEST_IN_PROGRESS",
         message: "Another payment request for this purchase is being processed.",
+        data: { canRetry: false, retryMode: "blocked" },
       });
       return;
     }
 
-    const status = await reconcileCashfreeAttempt(paymentId, req.user.id);
-    if (status.status === "unpaid") {
-      await CashfreePaymentAttempt.updateOne(
-        { _id: paymentId, user: req.user.id },
-        { $set: { checkoutCancelledAt: new Date() } },
-      );
-      sendStatus(res, {
+    await CashfreePaymentAttempt.updateOne(
+      { _id: paymentId, user: req.user.id },
+      { $set: { checkoutCancelledAt: new Date() } },
+    );
+
+    let status: CashfreeCancellationStatus =
+      (await reconcileCashfreeAttempt(
+        paymentId,
+        req.user.id,
+      )) as CashfreeCancellationStatus;
+    if (
+      status.status === "pending" &&
+      status.orderStatus === "TERMINATION_REQUESTED" &&
+      ["USER_DROPPED", "FAILED", "CANCELLED", "EXPIRED", "NOT_ATTEMPTED", "VOID", "TERMINATION_REQUESTED"].includes(
+        String(status.providerStatus || "").toUpperCase(),
+      )
+    ) {
+      // A prior request may still be settling at Cashfree. Poll only when the
+      // provider's payment attempt is already terminal; never terminate or
+      // downgrade a genuinely pending bank transaction.
+      let afterTermination = status;
+      for (let check = 0; check < 4; check += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const latest = await fetchCashfreePaymentStatus(attempt.cashfreeOrderId);
+        if (latest.status === "paid") {
+          status = (await reconcileCashfreeAttempt(paymentId, req.user.id)) as CashfreeCancellationStatus;
+          break;
+        }
+        if (isCashfreeOrderTerminationConfirmed(latest)) {
+          await CashfreePaymentAttempt.updateOne(
+            { _id: paymentId, user: req.user.id },
+            { $set: { status: "failed", lastProviderStatus: latest.rawStatus, checkoutCancelledAt: new Date() } },
+          );
+          status = {
+            status: "failed",
+            paymentId,
+            providerOrderId: latest.orderId,
+            amount: latest.amount ?? status.amount,
+            transactionId: latest.transactionId,
+            providerStatus: latest.rawStatus,
+            orderStatus: latest.orderStatus,
+            canResume: false,
+            cancelled: true,
+            message: "Payment was cancelled. You can try again.",
+          };
+          break;
+        }
+        afterTermination = {
+          ...status,
+          providerStatus: latest.rawStatus,
+          orderStatus: latest.orderStatus,
+          transactionId: latest.transactionId,
+        };
+      }
+      if (status.status === "pending") status = afterTermination;
+    }
+
+    if (status.status === "unpaid" || status.status === "failed") {
+      status = {
         ...status,
-        status: "failed",
         cancelled: true,
-        message: "Checkout was closed before a payment was initiated.",
-      });
-      return;
+        message: "Payment was cancelled. You can try again.",
+      };
+    } else if (status.status === "pending") {
+      status = {
+        ...status,
+        cancelled: true,
+        message: "Cashfree is still confirming the payment status.",
+      };
     }
     sendStatus(res, status);
   } catch (error) {
@@ -334,6 +410,7 @@ export const createCashfreeSessionController = async (
         success: false,
         code: "PAYMENT_REQUEST_IN_PROGRESS",
         message: "Another payment request for this purchase is being processed.",
+        data: { canRetry: false, retryMode: "blocked" },
       });
       return;
     }
@@ -357,6 +434,7 @@ export const createCashfreeSessionController = async (
       attempt: ICashfreePaymentAttempt;
       matchesCheckout: boolean;
       paymentSessionId?: string;
+      reusableWithoutAttempt: boolean;
     }> = [];
     let processingPaymentId: string | undefined;
     let successfulPaymentId: string | undefined;
@@ -415,6 +493,13 @@ export const createCashfreeSessionController = async (
           matchesCheckout: previousMatchesCheckout,
           paymentSessionId:
             previousStatus.paymentSessionId || previous.paymentSessionId,
+          reusableWithoutAttempt: isCashfreeOrderSessionReusable(
+            {
+              status: previousStatus.status,
+              orderStatus: previousStatus.orderStatus,
+              canResume: previousStatus.canResume,
+            },
+          ),
         });
       } else if (previousStatus.status === "pending") {
         processingPaymentId = previous._id.toString();
@@ -428,6 +513,7 @@ export const createCashfreeSessionController = async (
       !processingPaymentId &&
       !successfulPaymentId &&
       onlyActiveSession.matchesCheckout &&
+      onlyActiveSession.reusableWithoutAttempt &&
       onlyActiveSession.attempt.selectedPaymentMethod === paymentMethod &&
       onlyActiveSession.paymentSessionId
         ? onlyActiveSession
@@ -475,9 +561,13 @@ export const createCashfreeSessionController = async (
         success: false,
         code: "PAYMENT_ALREADY_SUCCESSFUL",
         message: "Payment was already received. Do not pay again.",
-        data: successfulPaymentStatus || {
-          paymentId: successfulPaymentId,
-          status: "paid",
+        data: {
+          ...(successfulPaymentStatus || {
+            paymentId: successfulPaymentId,
+            status: "paid",
+          }),
+          canRetry: false,
+          retryMode: "blocked",
         },
       });
       return;
@@ -490,7 +580,12 @@ export const createCashfreeSessionController = async (
         success: false,
         code: "PAYMENT_PROCESSING",
         message: "A payment for this purchase is still being processed. Check its status before retrying.",
-        data: { paymentId: processingPaymentId, status: "pending" },
+        data: {
+          paymentId: processingPaymentId,
+          status: "pending",
+          canRetry: false,
+          retryMode: "blocked",
+        },
       });
       return;
     }
@@ -505,6 +600,8 @@ export const createCashfreeSessionController = async (
           paymentSessionId: reusableSession.paymentSessionId,
           amount: previous.amount,
           currency: "INR",
+          canRetry: true,
+          retryMode: "reuse_session",
           code: "PAYMENT_SESSION_REUSED",
           reused: true,
           environment:
@@ -555,6 +652,8 @@ export const createCashfreeSessionController = async (
           paymentSessionId: session.paymentSessionId,
           amount: session.amount,
           currency: session.currency,
+          canRetry: true,
+          retryMode: "create_new_session",
           code: "PAYMENT_RETRY_ALLOWED",
           reused: false,
           environment: session.environment,
@@ -650,14 +749,21 @@ export const reconcileCashfreePurchaseController = async (
           quantity: item.quantity,
         }));
       try {
+        const status = await reconcileCashfreeAttempt(
+          attempt._id.toString(),
+          req.user.id,
+        );
         data.push({
-          ...(await reconcileCashfreeAttempt(attempt._id.toString(), req.user.id)),
+          ...status,
+          ...cashfreeRetryDecision(status),
           items: itemsForReference,
         });
       } catch {
         data.push({
           status: "unavailable",
           paymentId: attempt._id.toString(),
+          canRetry: false,
+          retryMode: "blocked",
           items: itemsForReference,
         });
       }
