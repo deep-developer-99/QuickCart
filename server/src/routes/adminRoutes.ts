@@ -1,4 +1,11 @@
 import { Router } from "express";
+import inventoryUpload from "../middleware/inventoryUploadMiddleware";
+import {
+  applyBulkProductsController,
+  getBulkProductAuditHistoryController,
+  getAdminBulkProductsController,
+  previewBulkProductsController,
+} from "../controllers/bulkProductController";
 
 import {
   getAllUsersController,
@@ -103,6 +110,10 @@ router.put("/vendors/:id/activate", activateVendorController);
 
 // Products
 router.get("/products", getAllProductsAdminController);
+router.get("/products/bulk", getAdminBulkProductsController);
+router.get("/products/bulk/audits", getBulkProductAuditHistoryController);
+router.post("/products/bulk/preview", inventoryUpload, previewBulkProductsController);
+router.post("/products/bulk/apply", applyBulkProductsController);
 
 // Categories
 router.get("/categories", getAllCategoriesAdminController);

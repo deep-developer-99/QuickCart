@@ -1,38 +1,34 @@
 import mongoose from "mongoose";
-import Banner from "../models/Banner";
 
 const connectDB = async (): Promise<void> => {
-  try {
-    await mongoose.connect(process.env.MONGO_URI as string);
-
-    const activeBanners = await Banner.collection
-      .find({ isActive: true })
-      .sort({ order: 1, createdAt: -1 })
-      .toArray();
-
-    if (activeBanners.length > 1) {
-      const bannersToDeactivate = activeBanners.slice(1).map((banner) => banner._id);
-
-      await Banner.collection.updateMany(
-        { _id: { $in: bannersToDeactivate } },
-        { $set: { isActive: false } },
-      );
-    }
-
-    await Banner.collection.createIndex(
-      { isActive: 1 },
-      {
-        unique: true,
-        partialFilterExpression: { isActive: true },
-        name: "one_active_main_banner",
-      },
-    );
-
-    console.log("MongoDB connected successfully");
-  } catch (error) {
-    console.error("Error connecting to MongoDB:", error);
-    process.exit(1);
+  const mongoUri = process.env.MONGO_URI;
+  if (!mongoUri) {
+    throw new Error("MONGO_URI is required");
   }
+
+  const configuredDatabase =
+    mongoUri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]*)/i)?.[1] ?? "";
+  const expectedDatabase =
+    process.env.QUICKCART_ENV === "staging" ? "quickcart_staging" : "quickcart";
+  if (configuredDatabase !== expectedDatabase) {
+    throw new Error(
+      `Refusing database connection: expected ${expectedDatabase}, received ${configuredDatabase || "(missing)"}`,
+    );
+  }
+
+  await mongoose.connect(mongoUri, {
+    autoIndex: false,
+    autoCreate: false,
+  });
+
+  if (mongoose.connection.name !== expectedDatabase) {
+    await mongoose.disconnect();
+    throw new Error(
+      `Refusing database connection: connected to ${mongoose.connection.name}, expected ${expectedDatabase}`,
+    );
+  }
+
+  console.log(`MongoDB connected successfully to ${expectedDatabase}`);
 };
 
 export default connectDB;

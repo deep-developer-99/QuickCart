@@ -13,9 +13,17 @@ import { calculateCheckout } from "../services/checkoutService";
 import {
   createCashfreeOrder,
   fetchCashfreePaymentStatus,
+  terminateCashfreeOrder,
   CashfreePaymentMethod,
 } from "../services/cashfreePaymentService";
-import { finalizePaidCashfreeAttempt } from "../services/cashfreeOrderFinalizationService";
+import {
+  acquireCashfreeCheckoutLock,
+  cashfreeAttemptPurchaseIdentity,
+  cashfreeCheckoutLockKey,
+  cashfreePurchaseIdentity,
+  reconcileCashfreeAttempt,
+  releaseCashfreeCheckoutLock,
+} from "../services/cashfreePaymentReconciliationService";
 
 const getShippingAmount = (subtotal: number) =>
   subtotal > 0 && subtotal <= 99 ? 40 : 0;
@@ -45,16 +53,145 @@ const toSnapshotItem = (
   quantity,
 });
 
+const sameCashfreeCheckoutSnapshot = (
+  previous: ICashfreePaymentAttemptItem[],
+  current: ICashfreePaymentAttemptItem[],
+) => {
+  const normalize = (items: ICashfreePaymentAttemptItem[]) =>
+    items
+      .map((item) => ({
+        product: item.product.toString(),
+        variantId: item.variantId?.toString() || "",
+        variantQuantity: item.variantQuantity ?? null,
+        variantUnit: item.variantUnit || "",
+        vendor: item.vendor.toString(),
+        name: item.name,
+        price: Number(item.price.toFixed(2)),
+        discountPrice:
+          item.discountPrice == null
+            ? null
+            : Number(item.discountPrice.toFixed(2)),
+        discountedPrice: Number(item.discountedPrice.toFixed(2)),
+        quantity: item.quantity,
+      }))
+      .sort((a, b) =>
+        `${a.product}:${a.variantId}`.localeCompare(
+          `${b.product}:${b.variantId}`,
+        ),
+      );
+  return JSON.stringify(normalize(previous)) === JSON.stringify(normalize(current));
+};
+
 const sendStatus = (res: Response, data: any) => {
   const code =
     data.status === "pending" || data.status === "paid_needs_review"
       ? 202
       : 200;
+  const paymentCode =
+    data.status === "pending"
+      ? "PAYMENT_PROCESSING"
+      : data.status === "paid" || data.status === "paid_needs_review"
+        ? "PAYMENT_ALREADY_SUCCESSFUL"
+        : data.status === "unpaid" || data.status === "failed"
+          ? data.providerStatus === "NO_PAYMENT_ATTEMPTS"
+            ? "PAYMENT_RETRY_ALLOWED"
+            : data.canResume
+              ? "PAYMENT_SESSION_REUSABLE"
+              : "PAYMENT_RETRY_ALLOWED"
+          : "PAYMENT_STATUS_UNAVAILABLE";
   res.status(code).json({
     success: true,
     message: data.message || `Cashfree payment ${data.status}`,
-    data,
+    data: { ...data, code: paymentCode },
   });
+};
+
+export const reconcileCashfreeCancellationController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  let checkoutLock: { key: string; token: string } | undefined;
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+    const { paymentId } = req.body as { paymentId?: string };
+    if (!paymentId || !Types.ObjectId.isValid(paymentId)) {
+      res.status(400).json({
+        success: false,
+        message: "A valid payment ID is required",
+      });
+      return;
+    }
+
+    const attempt = await CashfreePaymentAttempt.findOne({
+      _id: paymentId,
+      user: req.user.id,
+    }).select("checkoutMode itemsSnapshot");
+    if (!attempt) {
+      res.status(404).json({
+        success: false,
+        code: "PAYMENT_NOT_FOUND",
+        message: "Cashfree payment session not found",
+      });
+      return;
+    }
+
+    const items = attempt.itemsSnapshot.map((item) => ({
+      productId: item.product.toString(),
+      variantId: item.variantId?.toString() || "",
+      quantity: item.quantity,
+    }));
+    checkoutLock = await acquireCashfreeCheckoutLock(
+      cashfreeCheckoutLockKey(req.user.id, attempt.checkoutMode, items),
+    );
+    if (!checkoutLock) {
+      res.status(409).json({
+        success: false,
+        code: "PAYMENT_REQUEST_IN_PROGRESS",
+        message: "Another payment request for this purchase is being processed.",
+      });
+      return;
+    }
+
+    const status = await reconcileCashfreeAttempt(paymentId, req.user.id);
+    if (status.status === "unpaid") {
+      await CashfreePaymentAttempt.updateOne(
+        { _id: paymentId, user: req.user.id },
+        { $set: { checkoutCancelledAt: new Date() } },
+      );
+      sendStatus(res, {
+        ...status,
+        status: "failed",
+        cancelled: true,
+        message: "Checkout was closed before a payment was initiated.",
+      });
+      return;
+    }
+    sendStatus(res, status);
+  } catch (error) {
+    console.error(
+      "Reconcile Cashfree cancellation error:",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    res.status(502).json({
+      success: false,
+      code: "PAYMENT_STATUS_UNAVAILABLE",
+      message: "Unable to check payment status right now",
+    });
+  } finally {
+    if (checkoutLock) {
+      try {
+        await releaseCashfreeCheckoutLock(checkoutLock);
+      } catch (error) {
+        console.error(
+          "Release Cashfree cancellation lock error:",
+          error instanceof Error ? error.message : "Unknown error",
+        );
+      }
+    }
+  }
 };
 
 export const createCashfreeSessionController = async (
@@ -62,6 +199,7 @@ export const createCashfreeSessionController = async (
   res: Response,
 ): Promise<void> => {
   let attempt: ICashfreePaymentAttempt | undefined;
+  let checkoutLock: { key: string; token: string } | undefined;
   try {
     if (!req.user) {
       res
@@ -152,6 +290,7 @@ export const createCashfreeSessionController = async (
       if (variant.stock < parsedQuantity) {
         res.status(409).json({
           success: false,
+          code: "CHECKOUT_STOCK_CHANGED",
           message: `Insufficient stock for ${product.name}`,
         });
         return;
@@ -162,7 +301,7 @@ export const createCashfreeSessionController = async (
     } else {
       const checkout = await calculateCheckout(req.user.id, false, items);
       if (expectedTotal !== undefined && (!Number.isFinite(Number(expectedTotal)) || Math.abs(checkout.totalAmount - Number(expectedTotal)) > 0.009)) {
-        res.status(409).json({ success: false, message: "Checkout total changed. Review the latest prices and try again." });
+        res.status(409).json({ success: false, code: "CHECKOUT_TOTAL_CHANGED", message: "Checkout total changed. Review the latest prices and try again." });
         return;
       }
       itemsSnapshot = checkout.items.map((item) => toSnapshotItem(item.product, item.quantity, { _id: item.variantId, quantity: item.variantQuantity, unit: item.variantUnit, price: item.price, discountPrice: item.discountPrice }, item.price, item.discountedPrice));
@@ -181,22 +320,199 @@ export const createCashfreeSessionController = async (
       return;
     }
 
-    const itemIdentity = (snapshot: ICashfreePaymentAttemptItem[]) => JSON.stringify(
-      snapshot.map(item => ({
-        productId: item.product.toString(),
-        variantId: item.variantId?.toString() || "",
-        quantity: item.quantity,
-      })).sort((a, b) => `${a.productId}:${a.variantId}`.localeCompare(`${b.productId}:${b.variantId}`)),
+    const purchaseLines = itemsSnapshot.map((item) => ({
+      productId: item.product.toString(),
+      variantId: item.variantId?.toString() || "",
+      quantity: item.quantity,
+    }));
+    const identity = cashfreePurchaseIdentity(purchaseLines);
+    checkoutLock = await acquireCashfreeCheckoutLock(
+      cashfreeCheckoutLockKey(req.user.id, checkoutMode, purchaseLines),
     );
+    if (!checkoutLock) {
+      res.status(409).json({
+        success: false,
+        code: "PAYMENT_REQUEST_IN_PROGRESS",
+        message: "Another payment request for this purchase is being processed.",
+      });
+      return;
+    }
+
     const unresolved = await CashfreePaymentAttempt.find({
       user: req.user.id,
       checkoutMode,
-      status: { $in: ["created", "pending"] },
-      fulfillmentStatus: { $ne: "fulfilled" },
-    }).select("itemsSnapshot");
-    const duplicatePurchase = unresolved.find(previous => itemIdentity(previous.itemsSnapshot) === itemIdentity(itemsSnapshot));
-    if (duplicatePurchase) {
-      res.status(409).json({ success: false, message: "A payment for this purchase is still being verified. Check its status before retrying." });
+      $or: [
+        { status: { $in: ["created", "pending", "failed"] } },
+        { status: "paid", fulfillmentStatus: "needs_review" },
+      ],
+    })
+      .select("+paymentSessionId")
+      .sort({ createdAt: -1 });
+    const matchingAttempts = unresolved.filter(
+      (previous) =>
+        cashfreeAttemptPurchaseIdentity(previous.itemsSnapshot) === identity,
+    );
+
+    const activeSessions: Array<{
+      attempt: ICashfreePaymentAttempt;
+      matchesCheckout: boolean;
+      paymentSessionId?: string;
+    }> = [];
+    let processingPaymentId: string | undefined;
+    let successfulPaymentId: string | undefined;
+    let successfulPaymentStatus:
+      | Awaited<ReturnType<typeof reconcileCashfreeAttempt>>
+      | undefined;
+
+    for (const previous of matchingAttempts) {
+      const previousMatchesCheckout =
+        Math.abs(previous.amount - totalAmount) < 0.01 &&
+        Math.abs(previous.shippingAmount - shippingAmount) < 0.01 &&
+        previous.address.toString() === addressId &&
+        sameCashfreeCheckoutSnapshot(previous.itemsSnapshot, itemsSnapshot);
+      if (previous.status === "paid") {
+        const status = await reconcileCashfreeAttempt(
+          previous._id.toString(),
+          req.user.id,
+        );
+        successfulPaymentId = previous._id.toString();
+        successfulPaymentStatus = status;
+        continue;
+      }
+
+      if (
+        !successfulPaymentId &&
+        !processingPaymentId &&
+        ["created", "failed"].includes(previous.status) &&
+        !previous.paymentSessionId
+      ) {
+        const user = await User.findById(req.user.id).select("name email");
+        const recoveredSession = await createCashfreeOrder({
+          orderId: previous.cashfreeOrderId,
+          amount: previous.amount,
+          customerId: req.user.id,
+          customerName: user?.name || address.fullName,
+          customerEmail: user?.email,
+          customerPhone: address.phone,
+          paymentMethod: previous.selectedPaymentMethod as CashfreePaymentMethod,
+        });
+        previous.paymentSessionId = recoveredSession.paymentSessionId;
+        await previous.save();
+      }
+
+      const previousStatus = await reconcileCashfreeAttempt(
+        previous._id.toString(),
+        req.user.id,
+      );
+      if (previousStatus.status === "paid" || previousStatus.status === "paid_needs_review") {
+        successfulPaymentId = previous._id.toString();
+        successfulPaymentStatus = previousStatus;
+        continue;
+      }
+      if (previousStatus.canResume) {
+        activeSessions.push({
+          attempt: previous,
+          matchesCheckout: previousMatchesCheckout,
+          paymentSessionId:
+            previousStatus.paymentSessionId || previous.paymentSessionId,
+        });
+      } else if (previousStatus.status === "pending") {
+        processingPaymentId = previous._id.toString();
+      }
+    }
+
+    const onlyActiveSession = activeSessions[0];
+    const reusableSession =
+      activeSessions.length === 1 &&
+      onlyActiveSession &&
+      !processingPaymentId &&
+      !successfulPaymentId &&
+      onlyActiveSession.matchesCheckout &&
+      onlyActiveSession.attempt.selectedPaymentMethod === paymentMethod &&
+      onlyActiveSession.paymentSessionId
+        ? onlyActiveSession
+        : undefined;
+    let cleanupError: unknown;
+    for (const sessionToClose of activeSessions) {
+      if (sessionToClose === reusableSession) continue;
+      const previous = sessionToClose.attempt;
+      let terminatedStatus: Awaited<
+        ReturnType<typeof fetchCashfreePaymentStatus>
+      >;
+      try {
+        await terminateCashfreeOrder(previous.cashfreeOrderId);
+        terminatedStatus = await fetchCashfreePaymentStatus(
+          previous.cashfreeOrderId,
+        );
+      } catch (error) {
+        cleanupError = cleanupError || error;
+        continue;
+      }
+      if (terminatedStatus.status === "paid") {
+        successfulPaymentId = previous._id.toString();
+        try {
+          successfulPaymentStatus = await reconcileCashfreeAttempt(
+            previous._id.toString(),
+            req.user.id,
+          );
+        } catch (error) {
+          cleanupError = cleanupError || error;
+        }
+        continue;
+      }
+      if (terminatedStatus.status !== "failed" || terminatedStatus.canResume) {
+        processingPaymentId =
+          processingPaymentId || previous._id.toString();
+        continue;
+      }
+      previous.status = "failed";
+      previous.lastProviderStatus = terminatedStatus.rawStatus;
+      await previous.save();
+    }
+
+    if (successfulPaymentId) {
+      res.status(409).json({
+        success: false,
+        code: "PAYMENT_ALREADY_SUCCESSFUL",
+        message: "Payment was already received. Do not pay again.",
+        data: successfulPaymentStatus || {
+          paymentId: successfulPaymentId,
+          status: "paid",
+        },
+      });
+      return;
+    }
+
+    if (cleanupError) throw cleanupError;
+
+    if (processingPaymentId) {
+      res.status(409).json({
+        success: false,
+        code: "PAYMENT_PROCESSING",
+        message: "A payment for this purchase is still being processed. Check its status before retrying.",
+        data: { paymentId: processingPaymentId, status: "pending" },
+      });
+      return;
+    }
+
+    if (reusableSession) {
+      const previous = reusableSession.attempt;
+      res.status(200).json({
+        success: true,
+        data: {
+          paymentId: previous._id.toString(),
+          orderId: previous.cashfreeOrderId,
+          paymentSessionId: reusableSession.paymentSessionId,
+          amount: previous.amount,
+          currency: "INR",
+          code: "PAYMENT_SESSION_REUSED",
+          reused: true,
+          environment:
+            process.env.CASHFREE_ENV?.trim().toLowerCase() === "production"
+              ? "PRODUCTION"
+              : "SANDBOX",
+        },
+      });
       return;
     }
 
@@ -239,12 +555,15 @@ export const createCashfreeSessionController = async (
           paymentSessionId: session.paymentSessionId,
           amount: session.amount,
           currency: session.currency,
+          code: "PAYMENT_RETRY_ALLOWED",
+          reused: false,
           environment: session.environment,
         },
       });
     } catch (providerError) {
-      attempt.status = "failed";
-      attempt.lastProviderStatus = "INITIATION_FAILED";
+      // The provider may have created the order before the response timed out.
+      // Keep the attempt recoverable and retry the same idempotent order ID.
+      attempt.lastProviderStatus = "INITIATION_UNCONFIRMED";
       await attempt.save();
       throw providerError;
     }
@@ -253,120 +572,108 @@ export const createCashfreeSessionController = async (
       "Create Cashfree session error:",
       error instanceof Error ? error.message : "Unknown error",
     );
-    res.status(502).json({
+    const checkoutStockChanged =
+      error instanceof Error &&
+      /insufficient stock|no longer available|valid variant/i.test(error.message);
+    res.status(checkoutStockChanged ? 409 : 502).json({
       success: false,
+      code: checkoutStockChanged
+        ? "CHECKOUT_STOCK_CHANGED"
+        : "PAYMENT_STATUS_UNAVAILABLE",
       message:
         error instanceof Error
           ? error.message
           : "Failed to create Cashfree payment session",
       ...(attempt ? { paymentId: attempt._id.toString() } : {}),
     });
+  } finally {
+    if (checkoutLock) {
+      try {
+        await releaseCashfreeCheckoutLock(checkoutLock);
+      } catch (error) {
+        console.error(
+          "Release Cashfree checkout lock error:",
+          error instanceof Error ? error.message : "Unknown error",
+        );
+      }
+    }
   }
 };
 
-const reconcileCashfreeAttempt = async (
-  paymentId: string,
-  ownerUserId: string,
-) => {
-  const attempt = await CashfreePaymentAttempt.findOne({
-    _id: paymentId,
-    user: ownerUserId,
-  });
-  if (!attempt) throw new Error("Cashfree payment session not found");
-  if (attempt.order && attempt.fulfillmentStatus === "fulfilled") {
-    return {
-      status: "paid",
-      paymentId: attempt._id.toString(),
-      providerOrderId: attempt.cashfreeOrderId,
-      amount: attempt.amount,
-      transactionId: attempt.paymentId,
-      order: attempt.order.toString(),
-    };
-  }
-  if (attempt.status === "paid" && attempt.paymentId) {
-    const finalized = await finalizePaidCashfreeAttempt(
-      attempt._id.toString(),
-      attempt.paymentId,
+export const reconcileCashfreePurchaseController = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+    const items = (req.body as { items?: unknown }).items;
+    if (
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      items.some((item) =>
+        !item ||
+        typeof item !== "object" ||
+        !Types.ObjectId.isValid((item as { productId?: string }).productId || "") ||
+        !Types.ObjectId.isValid((item as { variantId?: string }).variantId || "") ||
+        !Number.isInteger((item as { quantity?: number }).quantity) ||
+        Number((item as { quantity?: number }).quantity) < 1 ||
+        Number((item as { quantity?: number }).quantity) > 99
+      )
+    ) {
+      res.status(400).json({ success: false, message: "Valid checkout items are required" });
+      return;
+    }
+    const requestedIdentity = cashfreePurchaseIdentity(items);
+    const attempts = await CashfreePaymentAttempt.find({
+      user: req.user.id,
+      checkoutMode: "cart",
+      $or: [
+        { status: { $in: ["created", "pending", "failed"] } },
+        { status: "paid", fulfillmentStatus: "needs_review" },
+      ],
+    })
+      .select("itemsSnapshot")
+      .sort({ createdAt: -1 });
+    const matching = attempts.filter(
+      (attempt) =>
+        cashfreeAttemptPurchaseIdentity(attempt.itemsSnapshot) ===
+        requestedIdentity,
     );
-    if (finalized.status === "fulfilled")
-      return {
-        status: "paid",
-        paymentId: attempt._id.toString(),
-        providerOrderId: attempt.cashfreeOrderId,
-        amount: attempt.amount,
-        transactionId: attempt.paymentId,
-        order: finalized.order,
-      };
-    return {
-      status: "paid_needs_review",
-      paymentId: attempt._id.toString(),
-      providerOrderId: attempt.cashfreeOrderId,
-      amount: attempt.amount,
-      transactionId: attempt.paymentId,
-      message: "Payment confirmed, but the order requires review.",
-    };
-  }
-  const provider = await fetchCashfreePaymentStatus(attempt.cashfreeOrderId);
-  if (provider.orderId !== attempt.cashfreeOrderId)
-    throw new Error(
-      "Cashfree order ID does not match the stored payment attempt",
+    const data = [];
+    for (const attempt of matching) {
+      const itemsForReference = attempt.itemsSnapshot.map((item) => ({
+          productId: item.product.toString(),
+          variantId: item.variantId?.toString() || "",
+          quantity: item.quantity,
+        }));
+      try {
+        data.push({
+          ...(await reconcileCashfreeAttempt(attempt._id.toString(), req.user.id)),
+          items: itemsForReference,
+        });
+      } catch {
+        data.push({
+          status: "unavailable",
+          paymentId: attempt._id.toString(),
+          items: itemsForReference,
+        });
+      }
+    }
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error(
+      "Reconcile Cashfree purchase error:",
+      error instanceof Error ? error.message : "Unknown error",
     );
-  if (provider.currency && provider.currency !== "INR")
-    throw new Error("Cashfree returned an unexpected currency");
-  if (
-    provider.amount !== undefined &&
-    Math.abs(provider.amount - attempt.amount) >= 0.01
-  )
-    throw new Error(
-      "Cashfree payment amount does not match the checkout amount",
-    );
-  attempt.lastProviderStatus = provider.rawStatus;
-  if (provider.status === "pending") {
-    attempt.status = "pending";
-    await attempt.save();
-    return {
-      status: "pending",
-      paymentId: attempt._id.toString(),
-      providerOrderId: attempt.cashfreeOrderId,
-      amount: attempt.amount,
-      transactionId: provider.transactionId,
-    };
+    res.status(502).json({
+      success: false,
+      code: "PAYMENT_STATUS_UNAVAILABLE",
+      message: "Unable to check payment status right now",
+    });
   }
-  if (provider.status === "failed") {
-    attempt.status = "failed";
-    await attempt.save();
-    return {
-      status: "failed",
-      paymentId: attempt._id.toString(),
-      providerOrderId: attempt.cashfreeOrderId,
-      amount: attempt.amount,
-      transactionId: provider.transactionId,
-    };
-  }
-  attempt.status = "paid";
-  attempt.paymentId = provider.transactionId;
-  await attempt.save();
-  const finalized = await finalizePaidCashfreeAttempt(
-    attempt._id.toString(),
-    provider.transactionId,
-  );
-  if (finalized.status === "fulfilled")
-    return {
-      status: "paid",
-      paymentId: attempt._id.toString(),
-      providerOrderId: attempt.cashfreeOrderId,
-      amount: attempt.amount,
-      transactionId: provider.transactionId,
-      order: finalized.order,
-    };
-  return {
-    status: "paid_needs_review",
-    paymentId: attempt._id.toString(),
-    providerOrderId: attempt.cashfreeOrderId,
-    amount: attempt.amount,
-    transactionId: provider.transactionId,
-    message: "Payment confirmed, but the order requires review.",
-  };
 };
 
 export const verifyCashfreePaymentController = async (
@@ -395,6 +702,7 @@ export const verifyCashfreePaymentController = async (
     );
     res.status(502).json({
       success: false,
+      code: "PAYMENT_STATUS_UNAVAILABLE",
       message:
         error instanceof Error
           ? error.message
@@ -431,6 +739,7 @@ export const getCashfreePaymentStatusController = async (
     );
     res.status(502).json({
       success: false,
+      code: "PAYMENT_STATUS_UNAVAILABLE",
       message:
         error instanceof Error
           ? error.message

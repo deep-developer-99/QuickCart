@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../hooks/reduxHooks";
 import {
@@ -60,7 +61,9 @@ const NotificationBell = () => {
           setNotifications(data);
         }
       } catch (error) {
-        console.error("Failed to load notifications:", error);
+        if (isMounted && !(axios.isAxiosError(error) && error.response?.status === 401)) {
+          console.error("Failed to load notifications:", error);
+        }
       }
     };
 
@@ -142,7 +145,9 @@ const NotificationBell = () => {
           },
         );
       } catch (error) {
-        console.error("Firebase notification setup failed:", error);
+        if (!(axios.isAxiosError(error) && error.response?.status === 401)) {
+          console.error("Firebase notification setup failed:", error);
+        }
       }
     };
 

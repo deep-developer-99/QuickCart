@@ -1,0 +1,48 @@
+.bulk-product-management { margin: 0 0 28px; padding: 22px; background: #fff; border: 1px solid var(--color-border, #e4e7ec); border-radius: 12px; box-shadow: 0 2px 8px rgba(16, 24, 40, .04); }
+.bulk-product-heading, .bulk-product-toolbar, .bulk-product-actions, .bulk-product-pagination, .bulk-preview-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bulk-product-heading h2 { margin: 0 0 5px; color: var(--color-heading-text, #101828); font-size: 20px; }
+.bulk-product-heading p { margin: 0; color: var(--color-muted-text, #667085); font-size: 13px; }
+.bulk-product-count { color: #475467; font-size: 13px; font-weight: 700; }
+.bulk-product-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 18px 0 12px; }
+.bulk-product-filters label, .bulk-product-authorization > label:not(.bulk-product-check), .bulk-product-actions > label, .bulk-product-upload > label { display: grid; gap: 6px; color: #344054; font-size: 12px; font-weight: 700; }
+.bulk-product-filters input, .bulk-product-filters select, .bulk-product-authorization input:not([type=checkbox]), .bulk-product-actions input, .bulk-product-upload input { min-width: 0; width: 100%; box-sizing: border-box; min-height: 38px; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 7px; background: #fff; color: #101828; font: inherit; font-weight: 400; }
+.bulk-product-toolbar { justify-content: flex-start; margin: 12px 0; color: #475467; font-size: 13px; }
+.bulk-product-toolbar button, .bulk-product-actions button, .bulk-product-upload button, .bulk-product-pagination button, .bulk-product-audit-download, .bulk-preview-actions button { min-height: 36px; padding: 8px 12px; border: 1px solid #d0d5dd; border-radius: 7px; background: #fff; color: #344054; font-weight: 700; cursor: pointer; }
+.bulk-product-toolbar button:hover, .bulk-product-actions button:hover, .bulk-product-upload button:hover, .bulk-product-pagination button:hover { background: #f8fafc; }
+.bulk-product-toolbar button:disabled, .bulk-product-actions button:disabled, .bulk-product-upload button:disabled, .bulk-product-pagination button:disabled, .bulk-preview-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.bulk-product-authorization { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; gap: 10px 16px; padding: 14px; margin: 12px 0; background: #f8fafc; border: 1px solid #eaecf0; border-radius: 9px; }
+.bulk-product-check { display: flex; gap: 8px; align-items: flex-start; color: #344054; font-size: 12px; line-height: 1.45; }
+.bulk-product-check input { margin: 2px 0 0; }
+.bulk-product-actions { justify-content: flex-start; padding: 12px 0; border-top: 1px solid #eaecf0; border-bottom: 1px solid #eaecf0; }
+.bulk-product-actions > label { width: 150px; }
+.bulk-product-actions button:nth-of-type(2) { background: var(--color-primary, #177245); border-color: var(--color-primary, #177245); color: #fff; }
+.bulk-product-upload { display: grid; grid-template-columns: minmax(200px, 1fr) auto; align-items: end; gap: 8px 14px; padding: 14px 0; }
+.bulk-product-upload small { grid-column: 1 / -1; color: #667085; font-size: 12px; }
+.bulk-product-message { margin: 10px 0; padding: 10px 12px; border-radius: 7px; font-size: 13px; }
+.bulk-product-message.error { background: #fef3f2; color: #b42318; }
+.bulk-product-message.success { background: #ecfdf3; color: #027a48; }
+.bulk-product-loading, .bulk-product-empty { padding: 24px; text-align: center; color: #667085; }
+.bulk-product-table-wrap { overflow-x: auto; border: 1px solid #eaecf0; border-radius: 8px; }
+.bulk-product-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bulk-product-table th, .bulk-product-table td { padding: 10px 12px; border-bottom: 1px solid #eaecf0; text-align: left; vertical-align: top; }
+.bulk-product-table th { background: #f9fafb; color: #475467; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+.bulk-product-table td strong, .bulk-product-table td small { display: block; }
+.bulk-product-table td small { margin-top: 4px; color: #667085; }
+.bulk-status { display: inline-block; padding: 4px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.bulk-status.active { background: #ecfdf3; color: #027a48; }
+.bulk-status.inactive { background: #fef3f2; color: #b42318; }
+.bulk-product-pagination { justify-content: center; padding-top: 12px; color: #667085; font-size: 12px; }
+.bulk-product-audit-download { margin: 8px 0; }
+.bulk-product-modal-backdrop { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: 20px; background: rgba(16, 24, 40, .56); }
+.bulk-product-preview-modal { width: min(650px, 100%); max-height: 85vh; overflow: auto; padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 24px 64px rgba(16, 24, 40, .28); }
+.bulk-product-preview-modal h3 { margin: 0 0 6px; color: #101828; font-size: 19px; }
+.bulk-product-preview-modal > p { color: #667085; font-size: 13px; line-height: 1.5; }
+.bulk-preview-totals { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; font-weight: 700; font-size: 13px; }
+.bulk-preview-errors { max-height: 180px; overflow: auto; padding: 10px 10px 10px 28px; border-radius: 7px; background: #fef3f2; color: #b42318; font-size: 12px; }
+.bulk-preview-sample { max-height: 180px; overflow: auto; padding: 10px; background: #f8fafc; border-radius: 7px; color: #475467; font-size: 11px; }
+.bulk-preview-sample div { padding: 4px 0; border-bottom: 1px solid #eaecf0; }
+.bulk-preview-hash { overflow-wrap: anywhere; font-size: 11px !important; }
+.bulk-preview-hash code { color: #344054; }
+.bulk-preview-actions { justify-content: flex-end; margin-top: 16px; }
+.bulk-preview-actions button:last-child { border-color: var(--color-primary, #177245); background: var(--color-primary, #177245); color: #fff; }
+@media (max-width: 680px) { .bulk-product-management { padding: 14px; } .bulk-product-upload { grid-template-columns: 1fr; } .bulk-product-upload button { justify-self: start; } .bulk-product-table { min-width: 720px; } }

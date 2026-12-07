@@ -10,6 +10,10 @@ export interface IProductVariant {
   discountPrice?: number;
   stock: number;
   isActive: boolean;
+  inventoryVerified: boolean;
+  inventoryVerifiedAt?: Date;
+  inventoryVerifiedBy?: Types.ObjectId;
+  inventoryEvidenceReference?: string;
 }
 
 export interface ILegacyPricingReview {
@@ -35,6 +39,10 @@ export interface IProduct extends Document {
   subCategory?: Types.ObjectId | null;
   vendor: Types.ObjectId;
   isActive: boolean;
+  vendorAuthorizationConfirmed: boolean;
+  vendorAuthorizationConfirmedAt?: Date;
+  vendorAuthorizationConfirmedBy?: Types.ObjectId;
+  vendorAuthorizationReference?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,6 +54,10 @@ const variantSchema = new Schema<IProductVariant>({
   discountPrice: { type: Number, min: 0 },
   stock: { type: Number, required: true, min: 0, validate: Number.isInteger },
   isActive: { type: Boolean, default: true },
+  inventoryVerified: { type: Boolean, default: false, select: false },
+  inventoryVerifiedAt: { type: Date, select: false },
+  inventoryVerifiedBy: { type: Schema.Types.ObjectId, select: false },
+  inventoryEvidenceReference: { type: String, trim: true, maxlength: 240, select: false },
 });
 variantSchema.path("discountPrice").validate(function (value: number | undefined) {
   return value == null || (value > 0 && value < this.price);
@@ -83,6 +95,10 @@ const productSchema = new Schema<IProduct>(
     subCategory: { type: Schema.Types.ObjectId, ref: "Category", default: null },
     vendor: { type: Schema.Types.ObjectId, ref: "Vendor", required: true },
     isActive: { type: Boolean, default: true },
+    vendorAuthorizationConfirmed: { type: Boolean, default: false, select: false },
+    vendorAuthorizationConfirmedAt: { type: Date, select: false },
+    vendorAuthorizationConfirmedBy: { type: Schema.Types.ObjectId, select: false },
+    vendorAuthorizationReference: { type: String, trim: true, maxlength: 240, select: false },
   },
   { timestamps: true },
 );

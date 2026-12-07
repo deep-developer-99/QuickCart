@@ -36,6 +36,7 @@ export interface ICashfreePaymentAttempt extends Document {
   fulfillmentStatus: CashfreeFulfillmentStatus;
   paymentId?: string;
   lastProviderStatus?: string;
+  checkoutCancelledAt?: Date;
   order?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -102,6 +103,7 @@ const schema = new Schema<ICashfreePaymentAttempt>(
     },
     paymentId: { type: String },
     lastProviderStatus: { type: String },
+    checkoutCancelledAt: { type: Date },
     order: { type: Schema.Types.ObjectId, ref: "Order" },
   },
   { timestamps: true },

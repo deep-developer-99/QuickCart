@@ -21,6 +21,10 @@ import {
   getRazorpayKeyId,
   verifyRazorpayPayment,
 } from "../services/paymentService";
+import {
+  CashfreePurchaseBlockedError,
+  CashfreeStatusUnavailableError,
+} from "../services/cashfreePaymentReconciliationService";
 
 export const createOrderController = async (
   req: AuthenticatedRequest,
@@ -72,9 +76,23 @@ export const createOrderController = async (
     });
   } catch (error) {
     console.error("Create COD order error:", error);
-    const status = error instanceof Error && error.message.startsWith("Checkout total changed") ? 409 : 400;
+    const checkoutTotalChanged = error instanceof Error && error.message.startsWith("Checkout total changed");
+    const cashfreePaymentPending = error instanceof CashfreePurchaseBlockedError;
+    const cashfreeStatusUnavailable = error instanceof CashfreeStatusUnavailableError;
+    const checkoutStockChanged =
+      error instanceof Error &&
+      /insufficient stock|stock changed|no longer available/i.test(error.message);
+    const status = checkoutTotalChanged || cashfreePaymentPending || checkoutStockChanged
+      ? 409
+      : cashfreeStatusUnavailable
+        ? 503
+        : 400;
     res.status(status).json({
       success: false,
+      ...(checkoutTotalChanged ? { code: "CHECKOUT_TOTAL_CHANGED" } : {}),
+      ...(cashfreePaymentPending ? { code: "PAYMENT_PROCESSING" } : {}),
+      ...(cashfreeStatusUnavailable ? { code: "PAYMENT_STATUS_UNAVAILABLE" } : {}),
+      ...(checkoutStockChanged ? { code: "CHECKOUT_STOCK_CHANGED" } : {}),
       message:
         error instanceof Error ? error.message : "Failed to create order",
     });
@@ -149,8 +167,12 @@ export const createBuyNowOrderController = async (
   } catch (error) {
     console.error("Create Buy Now order error:", error);
 
-    res.status(400).json({
+    const paymentPending = error instanceof CashfreePurchaseBlockedError;
+    const paymentStatusUnavailable = error instanceof CashfreeStatusUnavailableError;
+    res.status(paymentPending ? 409 : paymentStatusUnavailable ? 503 : 400).json({
       success: false,
+      ...(paymentPending ? { code: "PAYMENT_PROCESSING" } : {}),
+      ...(paymentStatusUnavailable ? { code: "PAYMENT_STATUS_UNAVAILABLE" } : {}),
       message:
         error instanceof Error
           ? error.message
@@ -242,7 +264,7 @@ export const createRazorpayOrderController = async (
 
     const checkout = await calculateCheckout(req.user.id, donationSelected, items);
     if (expectedTotal !== undefined && (!Number.isFinite(Number(expectedTotal)) || Math.abs(checkout.totalAmount - Number(expectedTotal)) > 0.009)) {
-      res.status(409).json({ success: false, message: "Checkout total changed. Review the latest prices and try again." });
+      res.status(409).json({ success: false, code: "CHECKOUT_TOTAL_CHANGED", message: "Checkout total changed. Review the latest prices and try again." });
       return;
     }
 

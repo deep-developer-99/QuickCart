@@ -28,12 +28,25 @@ export interface CashfreeOrderSession {
 }
 
 export interface CashfreePaymentStatus {
-  status: "paid" | "pending" | "failed";
+  status: "paid" | "pending" | "failed" | "unpaid";
   orderId: string;
   amount?: number;
   currency?: string;
   transactionId?: string;
   rawStatus?: string;
+  orderStatus?: string;
+  canResume?: boolean;
+  paymentSessionId?: string;
+}
+
+export class CashfreeApiError extends Error {
+  constructor(
+    message: string,
+    readonly statusCode: number,
+  ) {
+    super(message);
+    this.name = "CashfreeApiError";
+  }
 }
 
 export const classifyCashfreeOrderStatus = (
@@ -47,20 +60,68 @@ export const classifyCashfreeOrderStatus = (
   const orderStatus = String(order.order_status || "").toUpperCase();
   const latest = attempts[0];
   const hasPendingAttempt = statuses.some((status) => ["PENDING", "ACTIVE", "INITIATED"].includes(status));
-  const result = (status: CashfreePaymentStatus["status"], transactionId?: string, rawStatus?: string): CashfreePaymentStatus => ({
+  const pendingAttempt = attempts.find((payment) =>
+    ["PENDING", "ACTIVE", "INITIATED"].includes(
+      String(payment.payment_status || "").toUpperCase(),
+    ),
+  );
+  const allAttemptsTerminalUnsuccessful =
+    statuses.length > 0 &&
+    statuses.every((status) =>
+      ["FAILED", "USER_DROPPED", "CANCELLED", "EXPIRED"].includes(status),
+    );
+  const result = (
+    status: CashfreePaymentStatus["status"],
+    transactionId?: string,
+    rawStatus?: string,
+    transaction?: any,
+  ): CashfreePaymentStatus => ({
     status,
     orderId: String(order.order_id || orderId),
-    amount: Number(order.order_amount),
-    currency: String(order.order_currency || "INR"),
+    amount: Number(transaction?.payment_amount ?? order.order_amount),
+    currency: String(
+      transaction?.payment_currency ?? order.order_currency ?? "INR",
+    ),
     transactionId,
     rawStatus: rawStatus || orderStatus || "PENDING",
+    orderStatus,
+    canResume:
+      orderStatus === "ACTIVE" &&
+      (attempts.length === 0 || allAttemptsTerminalUnsuccessful),
+    paymentSessionId: order.payment_session_id
+      ? String(order.payment_session_id)
+      : undefined,
   });
-  if (orderStatus === "PAID" || successful) {
-    const id = successful ? String(successful.cf_payment_id || successful.payment_id || "") || undefined : undefined;
-    return result("paid", id, String(successful?.payment_status || orderStatus));
+  if (successful) {
+    const id = String(successful.cf_payment_id || successful.payment_id || "") || undefined;
+    if (id) return result("paid", id, String(successful.payment_status), successful);
+    return result("pending", undefined, String(successful.payment_status), successful);
   }
-  if ((statuses.length > 0 && !hasPendingAttempt && statuses.every((status) => ["FAILED", "USER_DROPPED", "CANCELLED", "EXPIRED"].includes(status))) || ["TERMINATED", "EXPIRED"].includes(orderStatus)) {
-    return result("failed", latest?.cf_payment_id ? String(latest.cf_payment_id) : undefined, String(latest?.payment_status || orderStatus));
+  if (hasPendingAttempt) {
+    return result(
+      "pending",
+      pendingAttempt?.cf_payment_id
+        ? String(pendingAttempt.cf_payment_id)
+        : undefined,
+      String(pendingAttempt?.payment_status || orderStatus || "PENDING"),
+      pendingAttempt,
+    );
+  }
+  if (orderStatus === "TERMINATION_REQUESTED") {
+    return result("pending", latest?.cf_payment_id ? String(latest.cf_payment_id) : undefined, String(latest?.payment_status || orderStatus), latest);
+  }
+  if (orderStatus === "ACTIVE" && attempts.length === 0) {
+    return result("unpaid", undefined, "NO_PAYMENT_ATTEMPTS");
+  }
+  if (
+    (allAttemptsTerminalUnsuccessful &&
+      ["ACTIVE", "TERMINATED", "EXPIRED"].includes(orderStatus)) ||
+    (statuses.length === 0 && ["TERMINATED", "EXPIRED"].includes(orderStatus))
+  ) {
+    return result("failed", latest?.cf_payment_id ? String(latest.cf_payment_id) : undefined, String(latest?.payment_status || orderStatus), latest);
+  }
+  if (orderStatus === "PAID") {
+    return result("pending", undefined, orderStatus);
   }
   return result("pending", latest?.cf_payment_id ? String(latest.cf_payment_id) : undefined, String(latest?.payment_status || orderStatus || "PENDING"));
 };
@@ -104,6 +165,7 @@ const cashfreeRequest = async <T>(
   const config = getConfig();
   const response = await fetch(`${config.baseUrl}${path}`, {
     ...init,
+    signal: AbortSignal.timeout(15000),
     headers: {
       "x-client-id": config.appId,
       "x-client-secret": config.secretKey,
@@ -125,7 +187,10 @@ const cashfreeRequest = async <T>(
     const message =
       data.message || data.type || `Cashfree API failed (${response.status})`;
     // Do not log or return secrets. Keep provider response details limited to a useful message.
-    throw new Error(`Cashfree API error: ${message}`);
+    throw new CashfreeApiError(
+      `Cashfree API error: ${message}`,
+      response.status,
+    );
   }
   return data as T;
 };
@@ -202,13 +267,24 @@ export const createCashfreeOrder = async (
 export const fetchCashfreePaymentStatus = async (
   orderId: string,
 ): Promise<CashfreePaymentStatus> => {
-  const order = await cashfreeRequest<any>(
-    `/orders/${encodeURIComponent(orderId)}`,
-    { method: "GET" },
-  );
-  const payments = await cashfreeRequest<any[]>(
-    `/orders/${encodeURIComponent(orderId)}/payments`,
-    { method: "GET" },
-  );
+  const [order, payments] = await Promise.all([
+    cashfreeRequest<any>(`/orders/${encodeURIComponent(orderId)}`, {
+      method: "GET",
+    }),
+    cashfreeRequest<any[]>(
+      `/orders/${encodeURIComponent(orderId)}/payments`,
+      { method: "GET" },
+    ),
+  ]);
   return classifyCashfreeOrderStatus(orderId, order, payments);
+};
+
+export const terminateCashfreeOrder = async (
+  orderId: string,
+): Promise<void> => {
+  await cashfreeRequest(`/orders/${encodeURIComponent(orderId)}`, {
+    method: "PATCH",
+    headers: { "x-idempotency-key": idempotencyKeyFor(`${orderId}:terminate`) },
+    body: JSON.stringify({ order_status: "TERMINATED" }),
+  });
 };

@@ -6,6 +6,13 @@ import Address from "../models/Address";
 import Product from "../models/Product";
 import { normalizeCheckoutItems } from "./checkoutService";
 import {
+  acquireCashfreeCheckoutLock,
+  assertCashfreePurchaseResolved,
+  cashfreeCheckoutLockKey,
+  CashfreePurchaseBlockedError,
+  releaseCashfreeCheckoutLock,
+} from "./cashfreePaymentReconciliationService";
+import {
   notifyCustomerAboutOrderStatus,
   notifyVendorsAboutNewOrder,
 } from "./notificationService";
@@ -53,6 +60,33 @@ export const createOrder = async (userId: string, data: CreateOrderData) => {
     if (existingOrder) return existingOrder;
   }
 
+  let cashfreeLock: { key: string; token: string } | undefined;
+  let cashfreeLockIdentity: string | undefined;
+  if (paymentMethod === "COD") {
+    const cart = requestedItems === undefined
+      ? await Cart.findOne({ user: userId }).select("items")
+      : null;
+    const requestedLines = requestedItems === undefined
+      ? (cart?.items ?? []).map((item: any) => ({
+          productId: item.product.toString(),
+          variantId: item.variantId?.toString() ?? "",
+          quantity: item.quantity,
+        }))
+      : normalizeCheckoutItems(requestedItems);
+    if (requestedLines.length) {
+      cashfreeLockIdentity = cashfreeCheckoutLockKey(userId, "cart", requestedLines);
+      cashfreeLock = await acquireCashfreeCheckoutLock(cashfreeLockIdentity);
+      if (!cashfreeLock) throw new CashfreePurchaseBlockedError();
+      try {
+        await assertCashfreePurchaseResolved(userId, "cart", requestedLines);
+      } catch (error) {
+        await releaseCashfreeCheckoutLock(cashfreeLock);
+        cashfreeLock = undefined;
+        throw error;
+      }
+    }
+  }
+
   const session = await mongoose.startSession();
 
   try {
@@ -80,6 +114,12 @@ export const createOrder = async (userId: string, data: CreateOrderData) => {
         }))
       : normalizeCheckoutItems(requestedItems);
     if (items.length === 0) throw new Error("Cart is empty");
+    if (
+      cashfreeLockIdentity &&
+      cashfreeCheckoutLockKey(userId, "cart", items) !== cashfreeLockIdentity
+    ) {
+      throw new Error("Cart changed while checking payment status. Retry checkout.");
+    }
 
     // 2. Check address belongs to this user
     const address = await Address.findOne({
@@ -215,6 +255,13 @@ export const createOrder = async (userId: string, data: CreateOrderData) => {
     throw error;
   } finally {
     await session.endSession();
+    if (cashfreeLock) {
+      try {
+        await releaseCashfreeCheckoutLock(cashfreeLock);
+      } catch {
+        console.error("A COD Cashfree checkout lock needs operational review.");
+      }
+    }
   }
 };
 
@@ -239,7 +286,30 @@ export const createBuyNowOrder = async (
     if (existingOrder) return existingOrder;
   }
 
+  const purchaseLines = [{
+    productId,
+    variantId: data.variantId || "",
+    quantity,
+  }];
+  const cashfreeLock = paymentMethod === "COD"
+    ? await acquireCashfreeCheckoutLock(
+        cashfreeCheckoutLockKey(userId, "buyNow", purchaseLines),
+      )
+    : undefined;
+  if (paymentMethod === "COD" && !cashfreeLock) {
+    throw new CashfreePurchaseBlockedError();
+  }
+  if (cashfreeLock) {
+    try {
+      await assertCashfreePurchaseResolved(userId, "buyNow", purchaseLines);
+    } catch (error) {
+      await releaseCashfreeCheckoutLock(cashfreeLock);
+      throw error;
+    }
+  }
+
   if (!Number.isInteger(quantity) || quantity < 1) {
+    if (cashfreeLock) await releaseCashfreeCheckoutLock(cashfreeLock);
     throw new Error("Quantity must be at least 1");
   }
 
@@ -377,6 +447,13 @@ export const createBuyNowOrder = async (
     throw error;
   } finally {
     await session.endSession();
+    if (cashfreeLock) {
+      try {
+        await releaseCashfreeCheckoutLock(cashfreeLock);
+      } catch {
+        console.error("A Buy Now Cashfree checkout lock needs operational review.");
+      }
+    }
   }
 };
 

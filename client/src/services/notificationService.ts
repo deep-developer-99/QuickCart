@@ -4,8 +4,8 @@ import { getPrivateCached, invalidatePrivateCache } from "./queryCache";
 import { PRIVATE_CACHE_TTL_MS } from "./cachePolicy";
 
 export const getNotifications = async (): Promise<Notification[]> => {
-  const response = await getPrivateCached<{ data?: Notification[] }>("/notifications", {}, PRIVATE_CACHE_TTL_MS.notifications, ["Notifications"]);
-  return response.data ?? [];
+  const response = await getPrivateCached<{ data?: unknown }>("/notifications", {}, PRIVATE_CACHE_TTL_MS.notifications, ["Notifications"]);
+  return Array.isArray(response?.data) ? response.data as Notification[] : [];
 };
 
 export const markNotificationAsRead = async (notificationId: string) => {

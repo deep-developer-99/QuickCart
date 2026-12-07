@@ -16,6 +16,7 @@ import type { Category, Product } from "../../types/product";
 import { activeSubcategoriesForParent } from "../../utils/categorySelection";
 import Pagination from "../../components/common/Pagination";
 import ProductImage from "../../components/user/ProductImage";
+import BulkProductManagement from "../../components/common/BulkProductManagement";
 
 import "./VendorProducts.css";
 
@@ -503,6 +504,8 @@ const VendorProducts = () => {
         )}
 
         {success && <div className="vendor-product-success">{success}</div>}
+
+        <BulkProductManagement mode="vendor" />
 
         {/* Main Content */}
 

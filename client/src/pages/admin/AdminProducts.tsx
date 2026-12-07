@@ -4,6 +4,7 @@ import axios from "axios";
 import { getAdminProducts } from "../../services/adminService";
 import Pagination from "../../components/common/Pagination";
 import ProductImage from "../../components/user/ProductImage";
+import BulkProductManagement from "../../components/common/BulkProductManagement";
 
 import "./AdminProducts.css";
 
@@ -96,6 +97,8 @@ const AdminProducts = () => {
         </div>
 
         {error && <div className="admin-page-error">{error}</div>}
+
+        <BulkProductManagement mode="admin" />
 
         {products.length === 0 ? (
           <div className="admin-empty">

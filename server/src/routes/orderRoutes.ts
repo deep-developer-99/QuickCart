@@ -18,6 +18,8 @@ import {
 import authMiddleware from "../middleware/authMiddleware";
 import {
   createCashfreeSessionController,
+  reconcileCashfreeCancellationController,
+  reconcileCashfreePurchaseController,
   verifyCashfreePaymentController,
   getCashfreePaymentStatusController,
 } from "../controllers/cashfreePaymentController";
@@ -30,6 +32,18 @@ router.post(
   authMiddleware("user"),
   customerCheckoutGuard,
   createCashfreeSessionController,
+);
+router.post(
+  "/cashfree/reconcile",
+  authMiddleware("user"),
+  customerCheckoutGuard,
+  reconcileCashfreePurchaseController,
+);
+router.post(
+  "/cashfree/cancel",
+  authMiddleware("user"),
+  customerCheckoutGuard,
+  reconcileCashfreeCancellationController,
 );
 router.post(
   "/cashfree/verify",

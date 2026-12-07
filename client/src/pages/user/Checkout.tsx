@@ -463,7 +463,7 @@ const Checkout = ({ embedded = false, initialSelectedAddress, onBack, onAddressC
       setCheckoutError("");
     } catch (error) {
       console.error("Failed to place COD order:", error);
-      if (axios.isAxiosError(error) && error.response?.status === 409) {
+      if (axios.isAxiosError(error) && error.response?.data?.code === "CHECKOUT_TOTAL_CHANGED") {
         try { await refreshVerifiedSummary(); } catch (refreshError) { console.error("Unable to refresh checkout prices:", refreshError); }
       }
       const message = axios.isAxiosError(error)
@@ -563,7 +563,7 @@ const Checkout = ({ embedded = false, initialSelectedAddress, onBack, onAddressC
       razorpay.open();
     } catch (error) {
       console.error("Razorpay payment error:", error);
-      if (axios.isAxiosError(error) && error.response?.status === 409) {
+      if (axios.isAxiosError(error) && error.response?.data?.code === "CHECKOUT_TOTAL_CHANGED") {
         try { await refreshVerifiedSummary(); } catch (refreshError) { console.error("Unable to refresh checkout prices:", refreshError); }
       }
       const message = axios.isAxiosError(error)
